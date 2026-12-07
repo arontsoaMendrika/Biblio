@@ -41,6 +41,11 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 7 | Mandresy | Suppression definitive reservee a l'administrateur, page de confirmation qui nomme le livre et dit ce qui disparait, bouton Annuler qui a le focus par defaut |
 | 07/12/2026 | 7 | Mandresy | Journal `journal_actions` : qui (id + email recopie), quoi (action, type, id, libelle recopie), quand. On recopie le libelle pour que la ligne reste lisible apres la suppression |
 | 07/12/2026 | 7 | Mandresy | Desactivation d'un adherent refusee tant qu'il a des livres pas rendus |
+| 07/12/2026 | 8 | les deux | Question du cours : les 3 chiffres que le directeur veut voir d'abord = prets en cours, prets en retard, nombre d'ouvrages (+ combien sont indisponibles). Decider avant de coder |
+| 07/12/2026 | 8 | Mandresy | Une seule definition de "en cours" / "en retard" partagee entre le tableau de bord et la liste des prets, sinon les totaux se contredisent. Teste automatiquement |
+| 07/12/2026 | 8 | Mandresy | Colonne `ajoute_le` sur les livres pour que le nombre d'ouvrages suive aussi la periode choisie |
+| 07/12/2026 | 8 | Mandresy | Graphiques en SVG cote serveur (pas de lib js) : courbe pour l'evolution, barres pour la comparaison par categorie, palette bleu/orange verifiee avec un outil de contraste/daltonisme. Un tableau des donnees sous chaque graphique |
+| 07/12/2026 | 8 | Mandresy | Pas de cache : la page prend ~10 ms avec 1000 livres et 3500 prets grace aux index sur `emprunts` |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
