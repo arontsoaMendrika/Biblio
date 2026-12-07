@@ -7,7 +7,7 @@ Durée conseillée : 30 à 45 minutes, à faire **ensemble**.
 | | Mendrika | Mandresy |
 |---|---|---|
 | Identifiant étudiant | ETU004081 | ETU004342 |
-| Pseudo Git | À compléter | À compléter |
+| Pseudo Git | arontsoaMendrika | Mandresy Ally |
 
 ### Répartition des besoins
 
@@ -30,10 +30,12 @@ Les emprunts et retours de livres sont à cadrer ensemble dans `docs/00-cadrage.
 
 ## 2. Mettre en place le dépôt
 
-- [ ] Créer un dépôt Git partagé et y mettre ce dossier
+- [x] Créer un dépôt Git partagé et y mettre ce dossier
 - [ ] Branche `main` protégée : on ne pousse pas directement dessus
-- [ ] Une branche par besoin : `besoin-01-auth`, `besoin-02-autorisation`, etc.
+- [x] Une branche par besoin : `besoin-01-auth`, `besoin-02-autorisation`, etc.
 - [ ] Chaque besoin termine par une revue de code par l'autre personne avant fusion
+
+> Note Mandresy : on travaille sur `dev` (branche d'integration), chaque besoin a sa branche `besoin-0X-...` qui part de `dev` et revient dans `dev`. `main` on y touche pas tant que la verification finale est pas faite. La protection de `main` sur GitHub reste a activer par Mendrika (c'est elle la proprietaire du depot).
 
 ## 3. Remplir le cadrage
 
@@ -46,12 +48,12 @@ Compléter `docs/choix-techniques.md` : langage, framework, base de données, ou
 ## 5. Règles de collaboration
 
 - [ ] Point de 10 minutes en début de séance : qui fait quoi aujourd'hui ?
-- [ ] Une décision importante = une ligne dans `docs/journal.md`
-- [ ] Message de commit au format : `besoin-0X : ce qui a été fait`
-- [ ] Jamais de secret (mot de passe, clé) dans le dépôt
+- [x] Une décision importante = une ligne dans `docs/journal.md`
+- [x] Message de commit au format : `besoin-0X : ce qui a été fait`
+- [x] Jamais de secret (mot de passe, clé) dans le dépôt
 
 ## Critères de fin d'étape
 
-- [ ] Dépôt créé et accessible aux deux
-- [ ] `docs/00-cadrage.md` et `docs/choix-techniques.md` remplis
-- [ ] Répartition des besoins validée par les deux
+- [x] Dépôt créé et accessible aux deux
+- [x] `docs/00-cadrage.md` et `docs/choix-techniques.md` remplis
+- [x] Répartition des besoins validée par les deux
