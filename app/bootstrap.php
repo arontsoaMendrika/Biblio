@@ -10,6 +10,7 @@ require_once __DIR__ . '/jetons.php';
 require_once __DIR__ . '/tentatives.php';
 require_once __DIR__ . '/autorisation.php';
 require_once __DIR__ . '/emprunts.php';
+require_once __DIR__ . '/livres.php';
 
 date_default_timezone_set('Indian/Antananarivo');
 

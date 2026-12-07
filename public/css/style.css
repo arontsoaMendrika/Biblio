@@ -131,3 +131,24 @@ th { background: var(--fond); font-size: .9rem; }
 .infos { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; margin: 0; }
 .infos dt { font-weight: 600; color: var(--gris); }
 .infos dd { margin: 0; }
+
+/* ---- catalogue ---- */
+.filtres { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.filtres .champ { margin-bottom: 0; }
+.champ-recherche { flex: 1; min-width: 240px; }
+.champ-recherche input { width: 100%; }
+.champ-case { display: flex; gap: .4rem; align-items: center; }
+.champ-case label { margin: 0; }
+.filtres .actions { margin-top: 0; }
+.compteur { color: var(--gris); margin: 0 0 .5rem; }
+.dispo { font-weight: 600; font-size: .9rem; }
+.dispo.oui { color: var(--vert); }
+.dispo.oui::before { content: "\2714  "; }
+.dispo.non { color: var(--rouge); }
+.dispo.non::before { content: "\2716  "; }
+[aria-busy="true"] { opacity: .5; transition: opacity .2s; }
+.pagination { display: flex; flex-wrap: wrap; gap: .35rem; margin: 1rem 0; align-items: center; }
+.pagination a, .pagination span { padding: .3rem .65rem; border: 1px solid var(--bord); border-radius: var(--rayon); background: #fff; text-decoration: none; }
+.pagination .page-courante { background: var(--bleu); color: #fff; border-color: var(--bleu); font-weight: 600; }
+.etat-vide { background: #fff; border: 1px dashed #8c959f; border-radius: var(--rayon); padding: 1.5rem; }
+.etat-vide-titre { font-weight: 600; font-size: 1.1rem; margin-top: 0; }

@@ -15,16 +15,20 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 3 | Mandresy | Les adresses du menu qui sont pas encore codees ont une page "bientot" (`app/routes/provisoire.php`) pour eviter les liens morts, chaque besoin enleve sa ligne |
 | 07/12/2026 | 3 | Mandresy | J'ai fait l'accueil et la 404 en version simple pour pouvoir tester le menu (c'etait a Mendrika), elle peut les reprendre si elle veut |
 | 07/12/2026 | 1 | les deux | Question du cours : on stocke jamais un mot de passe en clair parce que si la base fuite (copie du fichier sqlite, sauvegarde...) tout les comptes sont pris, et en plus les gens reutilisent leur mot de passe ailleurs. Avec `password_hash` meme nous on peut pas le relire |
-| 07/12/2026 | 1 | Mandresy | Limite : 5 echecs en 15 min pour un meme email depuis la meme ip, et 20 echecs par ip. Pas juste par email sinon quelqu'un peut bloquer le compte d'un autre exprès. Table `tentatives_connexion` |
+| 07/12/2026 | 1 | Mandresy | Limite : 5 echecs en 15 min pour un meme email depuis la meme ip, et 20 echecs par ip. Pas juste par email sinon quelqu'un peut bloquer le compte d'un autre expres. Table `tentatives_connexion` |
 | 07/12/2026 | 1 | Mandresy | Message unique "Email ou mot de passe incorrect." et on fait un `password_verify` meme si l'email existe pas (sinon on devine au temps de reponse) |
 | 07/12/2026 | 1 | Mandresy | Mot de passe oublie : meme message que le compte existe ou non, jeton aleatoire de 64 caracteres, stocke en sha256, valable 1h, une seule utilisation |
 | 07/12/2026 | 1 | Mandresy | Verification email : lien 24h qui ouvre une page avec un bouton (POST) pour pas modifier la base sur un GET. Un compte pas verifie peut pas se connecter, un nouveau lien est renvoyer |
 | 07/12/2026 | 1 | Mandresy | Pas de SMTP en local : les mails sont ecrits dans `storage/mails.log`. Session php qui expire apres 2h sans activite, id de session regenere a la connexion |
 | 07/12/2026 | 1 | Mandresy | Tests en scripts php maison (`php tests/run.php`) : ils lancent le serveur integre sur une base de test et envoient des vraies requetes |
-| 07/12/2026 | 2 | les deux | Question du cours : non, masquer un bouton suffit pas, n'importe qui peut taper l'adresse ou envoyer le formulaire avec curl. Chaque route verifie le droit cote serveur, le bouton caché c'est juste du confort |
+| 07/12/2026 | 2 | les deux | Question du cours : non, masquer un bouton suffit pas, n'importe qui peut taper l'adresse ou envoyer le formulaire avec curl. Chaque route verifie le droit cote serveur, le bouton cache c'est juste du confort |
 | 07/12/2026 | 2 | Mandresy | Droits centralises dans `peut()` (app/autorisation.php), visiteur pas connecte -> redirection vers /connexion puis retour sur la page demandee, connecte sans le droit -> 403 |
 | 07/12/2026 | 2 | Mandresy | Propriete : un etudiant qui change l'id d'un pret dans l'adresse a une 404 (on dit meme pas que le pret existe). Le bibliothecaire voit tout |
 | 07/12/2026 | 2 | Mandresy | Les pages "bientot" du menu verifient deja le droit, sinon on risque d'oublier quand la vraie page arrive |
+| 07/12/2026 | 4 | les deux | Question du cours : avec 100 000 lignes, si on charge tout la page met des secondes et le navigateur rame. Donc pagination cote serveur (LIMIT/OFFSET + un COUNT), filtres et recherche dans le WHERE, jamais dans le php ou le js |
+| 07/12/2026 | 4 | Mandresy | Ajout dans `livres` : `isbn` (unique), `exemplaires`, `ajoute_le` + index sur les emprunts. Disponibilite = exemplaires - prets pas rendus, calculee dans la requete |
+| 07/12/2026 | 4 | Mandresy | Recherche insensible aux accents avec une fonction sqlite `sans_accents` declaree en php. Les `%` et `_` tapes par l'utilisateur sont echapper dans le LIKE |
+| 07/12/2026 | 4 | Mandresy | Filtres dans l'adresse (rafraichir ou partager garde tout) + copie en session pour le bouton retour de la fiche. Recherche en direct avec debounce 350 ms qui remplace juste la zone des resultats |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)

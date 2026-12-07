@@ -6,10 +6,11 @@ INSERT INTO auteurs (nom) VALUES
 INSERT INTO categories (nom) VALUES
   ('Poésie'), ('Roman'), ('Informatique');
 
-INSERT INTO livres (titre, annee,auteur_id, categorie_id) VALUES
-  ('Presque-songes', 1934, 1,1),
-  ('La Carte et le Territoire', 2010, 2,2),
-  ('L''Étranger', 1942, 3,2);
+-- isbn et nombre d'exemplaires ajoutes par Mandresy (besoin 4)
+INSERT INTO livres (titre, annee,auteur_id, categorie_id, isbn, exemplaires, ajoute_le) VALUES
+  ('Presque-songes', 1934, 1,1, '9782841241248', 1, '2025-09-01'),
+  ('La Carte et le Territoire', 2010, 2,2, '9782081421035', 1, '2025-09-01'),
+  ('L''Étranger', 1942, 3,2, '9782070360024', 3, '2025-09-01');
 
 INSERT INTO adherents (numero_carte, nom, prenom, email, telephone) VALUES
   ('C0001', 'Rakoto', 'Hery', 'hery@univ.example', '0340000001'),
