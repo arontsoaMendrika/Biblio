@@ -83,3 +83,18 @@ CREATE TABLE jetons (
   expire_le TEXT NOT NULL,
   utilise_le TEXT
 );
+
+-- besoin 7 (Mandresy) : journal des actions sensibles (suppression, desactivation...)
+-- on recopie l'email et le libelle : la ligne reste lisible meme si l'element est supprimer
+CREATE TABLE journal_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utilisateur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  utilisateur_email TEXT NOT NULL,
+  action TEXT NOT NULL,
+  cible_type TEXT NOT NULL,
+  cible_id INTEGER NOT NULL,
+  libelle TEXT NOT NULL,
+  details TEXT,
+  fait_le TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX idx_journal_date ON journal_actions (fait_le);

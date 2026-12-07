@@ -168,3 +168,7 @@ th { background: var(--fond); font-size: .9rem; }
 .carte.etroite.large { max-width: 620px; }
 .champ input[type="text"], .champ input[type="email"], .champ input[type="password"], .champ input[type="date"], .champ select { width: 100%; max-width: 420px; }
 button[disabled] { opacity: .6; cursor: progress; }
+
+/* ---- confirmation ---- */
+.confirmation { border-left: 6px solid var(--rouge); }
+.confirmation h1 { font-size: 1.4rem; }

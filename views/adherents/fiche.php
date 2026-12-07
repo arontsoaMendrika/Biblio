@@ -12,6 +12,18 @@
         <dt>Inscrit le</dt><dd><?= e(date_fr($a['date_inscription'])) ?></dd>
         <dt>Statut</dt><dd><?= (int) $a['actif'] ? 'Actif' : 'Desactive' ?></dd>
     </dl>
+    <?php if (peut($u, 'desactiver_adherent')): ?>
+        <div class="actions">
+            <?php if ((int) $a['actif']): ?>
+                <a class="bouton danger" href="<?= e(url('/adherents/' . $a['id'] . '/desactiver')) ?>">Desactiver la carte</a>
+            <?php else: ?>
+                <form method="post" action="<?= e(url('/adherents/' . $a['id'] . '/reactiver')) ?>" data-envoi-unique>
+                    <?= champ_csrf() ?>
+                    <button type="submit" class="bouton">Reactiver la carte</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </section>
 
 <section class="carte">
