@@ -2,7 +2,7 @@
     <h1>Connexion</h1>
 
     <?php if ($erreur): ?>
-        <div class="flash flash-erreur" role="alert"><?= e($erreur) ?></div>
+        <?= vue('partials/message', ['type' => 'erreur', 'message' => $erreur]) ?>
     <?php endif; ?>
 
     <form method="post" action="<?= e(url('/connexion')) ?>" data-envoi-unique>

@@ -51,6 +51,11 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 9 | Mandresy | Changement d'email en 2 temps : `email_en_attente` puis confirmation par lien. Message "adresse deja utilisee" affiche seulement a un utilisateur connecte qui a retape son mot de passe (risque faible de deviner les comptes) |
 | 07/12/2026 | 9 | Mandresy | Notifications envoyees par `scripts/rappels.php` (J-2 et J+1), une fois par pret car on vise un jour precis |
 | 07/12/2026 | 3 | Mandresy | Toutes les pages du menu existent maintenant, les routes provisoires sont supprimees |
+| 07/12/2026 | 10 | les deux | Question du cours : l'utilisateur sait qu'une action a reussi parce qu'il voit un message qui dit ce qui a ete fait (le titre du livre, la date de retour...) ET qu'il voit le resultat sur la page ou il arrive (le pret apparait dans la liste). Un "OK" tout seul ca suffit pas |
+| 07/12/2026 | 10 | Mandresy | Indicateur de chargement seulement apres 0,4 s, sinon il clignote a chaque clic. Ping du serveur avant de quitter la page pour pas tomber sur un ecran blanc si il est coupe |
+| 07/12/2026 | 10 | Mandresy | Messages jamais caches automatiquement (on peut les fermer avec la croix) : un message qui part apres 3 s, on a pas le temps de le lire |
+| 07/12/2026 | 10 | Mandresy | Un seul composant pour les etats vides, utilise par toutes les listes, avec une phrase + un lien pour la suite |
+| 07/12/2026 | 3 | Mandresy | Test automatique qui suit tout les liens du site pour chaque role (`tests/test_03_liens.php`), plus simple que de cliquer partout a chaque changement |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
@@ -75,3 +80,34 @@ V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. 
 | GET | `/tableau-de-bord` | non | non | oui | oui | `exiger_droit('voir_tableau_de_bord')` |
 | GET | `/journal` | non | non | non | oui | `exiger_droit('voir_journal')` |
 | GET/POST | `/parametres`, `/parametres/*` | non | propre | propre | propre | `exiger_connexion()`, on modifie que son propre compte |
+
+## Tableau action / retour affiche (besoin 10)
+
+Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas. Les messages ont tous une icone + un mot ("Succes :", "Erreur :", "Information :"), pas que la couleur.
+
+| Action | Si ca marche | Si ca marche pas |
+|---|---|---|
+| Se connecter | Redirection vers la page demandee + "Vous etes connecte." | Message sous le formulaire "Email ou mot de passe incorrect." (401), email garde dans le champ. Trop d'essais : "Trop de tentatives de connexion. Reessayez dans N minutes." (429). Compte pas verifie : nouveau lien envoye (403) |
+| Se deconnecter | Accueil + "Vous etes deconnecte. A bientot !" | - |
+| Session expiree (2h) | - | Page connexion + "Votre session a expire, reconnectez-vous." |
+| Page protegee sans etre connecte | - | Page connexion + "Connectez-vous pour acceder a cette page.", puis retour sur la page voulue |
+| Page interdite pour le role | - | Page "Acces refuse" (403) avec lien vers l'accueil |
+| Mot de passe oublie | Meme message dans tous les cas "Si un compte existe avec l'adresse..." | Champ vide ou mal ecrit : erreur sous le champ (422) |
+| Nouveau mot de passe | Page connexion + "Votre mot de passe a ete change." | Lien expire ou deja utilise : page "Lien expire" (410). Mot de passe trop court / pas identique : erreur sous le champ |
+| Confirmer son email | "Merci, votre adresse email est confirmee." | Lien expire : page "Lien expire" (410) |
+| Rechercher / filtrer le catalogue | Resultats mis a jour sans recharger + "N ouvrages trouves" | Aucun resultat : etat vide avec des liens (enlever le filtre dispo, toutes les categories, tout le catalogue). Serveur lent (> 8 s) ou coupe : "Erreur : le serveur met trop de temps a repondre." + Reessayer |
+| Enregistrer un pret | Page du pret cree + "Pret enregistre : « titre » pour Prenom Nom, a rendre le ..." | Erreurs sous chaque champ (livre pas dispo, adherent desactive, 3 prets deja, date...). Double clic : "Ce pret a deja ete enregistre." Formulaire perime : "Le formulaire a expire..." (409) |
+| Enregistrer un retour | Retour sur la page d'avant + "Retour enregistre pour « titre », dans les temps." ou "avec N jours de retard." | Deja rendu : "Ce livre a deja ete rendu le ..., rien n'a ete change." |
+| Supprimer un livre | Catalogue + "Le livre « titre » a ete supprime definitivement." + ligne dans le journal | Refus avec la raison (pret en cours, historique a garder) |
+| Desactiver un adherent | Fiche + "La carte C000X de ... est desactivee..." | Refus : "l'adherent doit d'abord rendre ses N livre(s)." |
+| Reactiver un adherent | Fiche + "La carte C000X est de nouveau active." | Deja actif : retour sur la fiche, rien change |
+| Changer la periode du tableau de bord | Chiffres et graphiques recalcules, periode ecrite en toutes lettres | Dates invalides : "Erreur : ..." et retour a 30 jours |
+| Enregistrer ses preferences | "Preferences enregistrees." + page dans la nouvelle langue | Valeur pas autorisee : erreur sous le champ (422) |
+| Enregistrer ses notifications | "Notifications enregistrees." | - |
+| Changer son email | "Un lien de confirmation a ete envoye a ..." | Mauvais mot de passe, adresse invalide ou deja prise : erreur sous le champ (422) |
+| Envoyer un formulaire (tous) | Bouton desactive + "Envoi en cours..." | Formulaire CSRF perime : page "Formulaire expire" (403) |
+| Cliquer quand le serveur est coupe | - | Indicateur de chargement puis "Le serveur ne repond pas" + Reessayer / Annuler, la page reste utilisable |
+| Perdre le reseau | - | Bandeau "Vous etes hors ligne" en haut, il part quand le reseau revient |
+| Adresse qui existe pas | - | Page 404 "Page introuvable" avec liens vers l'accueil et le catalogue |
+
+A rajouter par Mendrika quand ce sera fait : inscription, ajout/modif d'ouvrage, archivage, infos perso et mot de passe, page 500.

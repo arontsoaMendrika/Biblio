@@ -46,7 +46,8 @@ test('un etudiant ne voit pas qui a emprunte le livre (sauf lui)', function () {
 
 test('un visiteur ne voit aucun nom non plus', function () {
     $r = (new Navigateur())->get('/livres/3');
-    foreach (['Rakoto', 'Rasoa', 'Randria', 'Vous'] as $perso) {
+    verifier(!str_contains($r->corps, '>Vous</a>'), 'pas de "Vous" pour un visiteur');
+    foreach (['Rakoto', 'Rasoa', 'Randria'] as $perso) {
         verifier(!$r->contient($perso), "visible par un visiteur : $perso");
     }
 });

@@ -11,6 +11,19 @@ $messages = lire_flash();
     <link rel="stylesheet" href="<?= e(url('/css/style.css')) ?>">
 </head>
 <body>
+<a class="lien-evitement" href="#contenu"><?= e(t('Aller au contenu')) ?></a>
+
+<!-- indicateur de chargement et message si le serveur repond pas (besoin 10, gere par app.js) -->
+<div id="chargement" class="chargement" role="status" aria-live="polite" data-ping="<?= e(url('/ping')) ?>" hidden>
+    <span class="roue" aria-hidden="true"></span>
+    <span class="chargement-texte">Chargement...</span>
+    <button type="button" class="bouton petit" data-reessayer hidden>Reessayer</button>
+    <button type="button" class="bouton secondaire petit" data-annuler-chargement hidden>Fermer</button>
+</div>
+<div id="hors-ligne" class="bandeau-hors-ligne" role="alert" hidden>
+    <span aria-hidden="true">&#9888;</span> Vous etes hors ligne : les pages et les formulaires ne marcheront pas tant que la connexion n'est pas revenue.
+</div>
+
 <header class="entete">
     <a class="logo" href="<?= e(url('/')) ?>">Biblio</a>
     <nav class="menu" aria-label="<?= e(t('Menu principal')) ?>">
@@ -47,9 +60,9 @@ $messages = lire_flash();
 </nav>
 <?php endif; ?>
 
-<main id="contenu">
+<main id="contenu" tabindex="-1">
     <?php foreach ($messages as $m): ?>
-        <div class="flash flash-<?= e($m['type']) ?>"><?= e($m['message']) ?></div>
+        <?= vue('partials/message', ['type' => $m['type'], 'message' => $m['message']]) ?>
     <?php endforeach; ?>
 
     <?= $contenu ?>
