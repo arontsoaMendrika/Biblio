@@ -182,6 +182,6 @@ function confirmer_email(array $ligne): void
         flash('erreur', 'Cette adresse est deja utilisee par un autre compte, elle n\'a pas ete changee.');
         return;
     }
-    requete('UPDATE utilisateurs SET email = :e, email_verifie = 1 WHERE id = :id', ['e' => $ligne['nouvel_email'], 'id' => $ligne['utilisateur_id']]);
+    requete('UPDATE utilisateurs SET email = :e, email_verifie = 1, email_en_attente = NULL WHERE id = :id', ['e' => $ligne['nouvel_email'], 'id' => $ligne['utilisateur_id']]);
     flash('succes', 'Votre nouvelle adresse email est confirmee, c\'est elle qui sert maintenant pour vous connecter.');
 }

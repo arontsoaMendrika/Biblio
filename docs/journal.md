@@ -46,6 +46,11 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 8 | Mandresy | Colonne `ajoute_le` sur les livres pour que le nombre d'ouvrages suive aussi la periode choisie |
 | 07/12/2026 | 8 | Mandresy | Graphiques en SVG cote serveur (pas de lib js) : courbe pour l'evolution, barres pour la comparaison par categorie, palette bleu/orange verifiee avec un outil de contraste/daltonisme. Un tableau des donnees sous chaque graphique |
 | 07/12/2026 | 8 | Mandresy | Pas de cache : la page prend ~10 ms avec 1000 livres et 3500 prets grace aux index sur `emprunts` |
+| 07/12/2026 | 9 | les deux | Question du cours, ce qui demande de retaper le mot de passe : changer d'email, changer de mot de passe (l'ancien), et plus tard supprimer son compte. Pas besoin pour la langue, le nombre de lignes ou les notifications |
+| 07/12/2026 | 9 | Mandresy | Preferences dans la table utilisateurs, pas en cookie ni en session, pour les retrouver sur un autre ordi ou apres deconnexion |
+| 07/12/2026 | 9 | Mandresy | Changement d'email en 2 temps : `email_en_attente` puis confirmation par lien. Message "adresse deja utilisee" affiche seulement a un utilisateur connecte qui a retape son mot de passe (risque faible de deviner les comptes) |
+| 07/12/2026 | 9 | Mandresy | Notifications envoyees par `scripts/rappels.php` (J-2 et J+1), une fois par pret car on vise un jour precis |
+| 07/12/2026 | 3 | Mandresy | Toutes les pages du menu existent maintenant, les routes provisoires sont supprimees |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
