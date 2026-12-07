@@ -16,7 +16,7 @@
 
 - [x] Menu adapté au rôle (pas le même menu pour tous)
 - [ ] Retour arrière toujours possible
-- [ ] Aucun lien mort (parcourir tous les liens)
+- [x] Aucun lien mort (parcourir tous les liens)
 - [ ] L'état important survit au rafraîchissement de la page
 - [x] Pas plus de 3 niveaux à traverser pour atteindre un écran
 
@@ -26,7 +26,7 @@
 - [ ] Un étudiant peut atteindre le catalogue et ses prêts; un bibliothécaire peut aussi atteindre la gestion des ouvrages et le tableau de bord
 - [ ] Chaque écran a sa propre adresse, partageable
 - [x] Une adresse inexistante affiche une page 404 avec un lien vers l'accueil
-- [ ] Rafraîchir la page ne ramène pas à l'accueil
+- [x] Rafraîchir la page ne ramène pas à l'accueil
 - [x] Un visiteur non connecté et un admin ne voient pas le même menu
 
 ## Répartition
@@ -35,3 +35,9 @@
 - **Mendrika** : routes du catalogue et des fiches d'ouvrages, page d'accueil, page 404
 - **Mandresy** : menu selon le rôle, routes des prêts et du tableau de bord, fil d'Ariane, vérification des liens
 - **Revue croisée** : parcourir toute l'application en suivant uniquement le menu
+
+## Note de Mandresy
+
+- Menu selon le role dans `app/navigation.php` (une seule liste d'entrees avec le role minimum pour chacune), fil d'Ariane dans le layout, chaque route donne son `ariane`.
+- Verification des liens automatique : `tests/test_03_liens.php` parcours le site en suivant tout les liens internes, comme visiteur, etudiant, gestionnaire et admin, et verifie qu'aucun repond autre chose que 200. Il verifie aussi qu'un rafraichissement redonne la meme page (catalogue filtre, fiche, onglet des prets, periode du tableau de bord).
+- Routes du catalogue et des fiches faites en version simple pour pouvoir avancer, a reprendre par Mendrika. Pas coche "retour arriere toujours possible" ni "chaque ecran a sa propre adresse" : il manque encore les ecrans de Mendrika (inscription, gestion des ouvrages).

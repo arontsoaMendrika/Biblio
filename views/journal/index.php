@@ -2,10 +2,11 @@
 <p class="aide">Les suppressions, archivages, restaurations, desactivations et reactivations, avec qui l'a fait et quand.</p>
 
 <?php if ($total === 0): ?>
-    <div class="etat-vide">
-        <p class="etat-vide-titre">Aucune action enregistree pour le moment.</p>
-        <p>Des qu'un livre est supprime ou qu'un adherent est desactive, une ligne apparait ici.</p>
-    </div>
+    <?= vue('partials/vide', [
+        'icone' => '&#128221;',
+        'titre' => 'Aucune action enregistree pour le moment.',
+        'texte' => "Des qu'un livre est supprime ou qu'un adherent est desactive, une ligne apparait ici.",
+    ]) ?>
 <?php else: ?>
     <p class="compteur"><?= $total ?> action<?= $total > 1 ? 's' : '' ?></p>
     <table>

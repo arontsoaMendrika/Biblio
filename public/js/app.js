@@ -6,6 +6,7 @@
     // on attend 350 ms apres la derniere touche avant d'envoyer (debounce),
     // et on annule la requete precedente si elle est pas finie.
     var DELAI_FRAPPE = 350;
+    var DELAI_MAX_RECHERCHE = 8000;
 
     document.querySelectorAll('form[data-recherche-live]').forEach(function (form) {
         var cible = document.getElementById(form.dataset.cible);
@@ -14,6 +15,22 @@
         }
         var minuteur = null;
         var enCours = null;
+
+        // petit texte "Recherche en cours..." lu par les lecteurs d'ecran
+        var etat = document.createElement('p');
+        etat.className = 'etat-recherche';
+        etat.setAttribute('role', 'status');
+        form.appendChild(etat);
+        function afficherEtatRecherche(texte) {
+            etat.textContent = texte;
+        }
+
+        // bouton "Reessayer" affiche dans la zone en cas d'erreur
+        cible.addEventListener('click', function (ev) {
+            if (ev.target.hasAttribute('data-relancer')) {
+                charger();
+            }
+        });
 
         function adresse() {
             var params = new URLSearchParams(new FormData(form));
@@ -32,9 +49,16 @@
             if (enCours) {
                 enCours.abort();
             }
-            enCours = new AbortController();
+            var controleur = new AbortController();
+            enCours = controleur;
+            // delai maximum : apres 8 s on abandonne et on le dit (pas de chargement sans fin)
+            var tropLong = setTimeout(function () {
+                controleur.tropLong = true;
+                controleur.abort();
+            }, DELAI_MAX_RECHERCHE);
             cible.setAttribute('aria-busy', 'true');
-            fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'partiel=1', { signal: enCours.signal, credentials: 'same-origin' })
+            afficherEtatRecherche('Recherche en cours...');
+            fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'partiel=1', { signal: controleur.signal, credentials: 'same-origin' })
                 .then(function (rep) {
                     if (!rep.ok) {
                         throw new Error('HTTP ' + rep.status);
@@ -45,14 +69,24 @@
                     cible.innerHTML = html;
                     // l'adresse suit les filtres : rafraichir ou partager la page garde tout
                     history.replaceState(null, '', url);
+                    afficherEtatRecherche('');
                 })
                 .catch(function (err) {
-                    if (err.name !== 'AbortError') {
-                        form.submit(); // en cas de souci on retombe sur le fonctionnement normal
+                    if (err.name === 'AbortError' && !controleur.tropLong) {
+                        return; // remplacee par une recherche plus recente
                     }
+                    cible.innerHTML = '<div class="flash flash-erreur" role="alert">'
+                        + '<span class="flash-icone" aria-hidden="true">&#10006;</span>'
+                        + '<p class="flash-texte"><strong>Erreur :</strong> '
+                        + (controleur.tropLong ? 'le serveur met trop de temps a repondre.' : 'impossible de charger les resultats (serveur injoignable ou connexion coupee).')
+                        + '</p><button type="button" class="bouton petit" data-relancer>Reessayer</button></div>';
+                    afficherEtatRecherche('');
                 })
                 .finally(function () {
-                    cible.removeAttribute('aria-busy');
+                    clearTimeout(tropLong);
+                    if (enCours === controleur) {
+                        cible.removeAttribute('aria-busy');
+                    }
                 });
         }
 
@@ -169,6 +203,126 @@
     // le bouton est desactive pendant l'envoi : un double clic ne cree pas deux lignes
     // (le serveur a aussi un jeton par formulaire au cas ou)
 
+    function reactiverFormulaires() {
+        document.querySelectorAll('form[data-envoi-unique]').forEach(function (form) {
+            form.dataset.envoye = '';
+            form.querySelectorAll('button[disabled]').forEach(function (b) {
+                b.disabled = false;
+                if (b.dataset.texte) {
+                    b.textContent = b.dataset.texte;
+                }
+            });
+        });
+    }
+
+    // ---------- indicateur de chargement (besoin 10) ----------
+    // - il apparait seulement si ca dure plus de 400 ms (sinon ca clignote pour rien)
+    // - avant de quitter la page on verifie que le serveur repond (/ping) : si il est
+    //   coupe on reste sur la page avec un message clair et un bouton Reessayer
+    // - delai maximum de 10 s, ensuite message + Reessayer (pas de chargement sans fin)
+    var DELAI_AFFICHAGE = 400;
+    var DELAI_MAX_PAGE = 10000;
+    var DELAI_PING = 4000;
+    var zone = document.getElementById('chargement');
+    var texteZone = zone ? zone.querySelector('.chargement-texte') : null;
+    var minuteurAffichage = null;
+    var minuteurMax = null;
+    var actionEnCours = null;
+
+    function boutonsZone(visibles) {
+        zone.querySelectorAll('[data-reessayer], [data-annuler-chargement]').forEach(function (b) {
+            b.hidden = !visibles;
+        });
+    }
+
+    function montrerChargement(action) {
+        actionEnCours = action;
+        clearTimeout(minuteurAffichage);
+        clearTimeout(minuteurMax);
+        minuteurAffichage = setTimeout(function () {
+            zone.hidden = false;
+            zone.classList.remove('en-erreur');
+            texteZone.textContent = 'Chargement...';
+            boutonsZone(false);
+        }, DELAI_AFFICHAGE);
+        minuteurMax = setTimeout(function () {
+            probleme('Le serveur met trop de temps a repondre.');
+        }, DELAI_MAX_PAGE);
+    }
+
+    function cacherChargement() {
+        clearTimeout(minuteurAffichage);
+        clearTimeout(minuteurMax);
+        if (zone) {
+            zone.hidden = true;
+        }
+    }
+
+    function probleme(message) {
+        clearTimeout(minuteurAffichage);
+        clearTimeout(minuteurMax);
+        zone.hidden = false;
+        zone.classList.add('en-erreur');
+        texteZone.textContent = '✖ Erreur : ' + message + ' Verifiez votre connexion puis cliquez sur Reessayer.';
+        boutonsZone(true);
+        reactiverFormulaires();
+        zone.querySelector('[data-reessayer]').focus();
+    }
+
+    function verifierServeur() {
+        var controleur = new AbortController();
+        var minuteur = setTimeout(function () { controleur.abort(); }, DELAI_PING);
+        return fetch(zone.dataset.ping, { cache: 'no-store', credentials: 'same-origin', signal: controleur.signal })
+            .then(function (rep) { return rep.status === 204 || rep.ok; })
+            .catch(function () { return false; })
+            .finally(function () { clearTimeout(minuteur); });
+    }
+
+    function lancer(action) {
+        montrerChargement(action);
+        verifierServeur().then(function (ok) {
+            if (ok) {
+                action();
+            } else {
+                probleme('le serveur ne repond pas (il est peut-etre arrete, ou la connexion est coupee).');
+            }
+        });
+    }
+
+    var chargementActif = zone && window.fetch && window.AbortController && zone.dataset.ping;
+
+    if (chargementActif) {
+        zone.querySelector('[data-reessayer]').addEventListener('click', function () {
+            if (actionEnCours) {
+                lancer(actionEnCours);
+            }
+        });
+        zone.querySelector('[data-annuler-chargement]').addEventListener('click', cacherChargement);
+
+        // liens internes
+        document.addEventListener('click', function (ev) {
+            var a = ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+                return;
+            }
+            if ((a.target && a.target !== '_self') || a.hasAttribute('download') || a.origin !== location.origin) {
+                return;
+            }
+            if (a.hash && a.pathname === location.pathname && a.search === location.search) {
+                return; // simple ancre dans la page
+            }
+            ev.preventDefault();
+            lancer(function () { location.href = a.href; });
+        });
+    }
+
+    window.addEventListener('pageshow', function () {
+        // retour avec le bouton "precedent" : on enleve le chargement et on reactive les boutons
+        cacherChargement();
+        reactiverFormulaires();
+    });
+
+    // ---------- un seul envoi par formulaire (besoin 6) + chargement (besoin 10) ----------
     document.addEventListener('submit', function (ev) {
         var form = ev.target;
         if (form.hasAttribute('data-recherche-live')) {
@@ -190,18 +344,37 @@
                 b.textContent = 'Envoi en cours...';
             });
         }
+        if (chargementActif) {
+            ev.preventDefault();
+            lancer(function () {
+                HTMLFormElement.prototype.submit.call(form); // ne redeclenche pas l'evenement submit
+            });
+        }
     });
 
-    // si on revient sur la page avec le bouton "precedent", on reactive les boutons
-    window.addEventListener('pageshow', function () {
-        document.querySelectorAll('form[data-envoi-unique]').forEach(function (form) {
-            form.dataset.envoye = '';
-            form.querySelectorAll('button[disabled]').forEach(function (b) {
-                b.disabled = false;
-                if (b.dataset.texte) {
-                    b.textContent = b.dataset.texte;
-                }
-            });
+    // ---------- hors ligne (besoin 10) ----------
+    var bandeau = document.getElementById('hors-ligne');
+    if (bandeau) {
+        var majHorsLigne = function () {
+            bandeau.hidden = navigator.onLine !== false;
+        };
+        window.addEventListener('online', majHorsLigne);
+        window.addEventListener('offline', majHorsLigne);
+        majHorsLigne();
+    }
+
+    // ---------- messages : ils restent jusqu'a ce qu'on les ferme (besoin 10) ----------
+    document.querySelectorAll('[data-fermer]').forEach(function (bouton) {
+        bouton.hidden = false;
+        bouton.addEventListener('click', function () {
+            var message = bouton.closest('.flash');
+            if (message) {
+                message.remove();
+            }
+            var main = document.getElementById('contenu');
+            if (main) {
+                main.focus();
+            }
         });
     });
 

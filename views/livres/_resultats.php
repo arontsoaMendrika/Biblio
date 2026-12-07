@@ -1,27 +1,29 @@
 <?php if ($total === 0): ?>
-    <div class="etat-vide">
-        <?php if (filtres_actifs($f)): ?>
-            <?php
-            $message = 'Aucun ouvrage ne correspond'
+    <?php if (filtres_actifs($f)): ?>
+        <?php
+        $liens = [];
+        if ($f['dispo'] === '1') {
+            $liens[] = ['Afficher aussi les ouvrages deja empruntes', url('/livres', params_filtres($f, ['dispo', 'page']))];
+        }
+        if ($f['categorie'] > 0) {
+            $liens[] = ['Chercher dans toutes les categories', url('/livres', params_filtres($f, ['categorie', 'page']))];
+        }
+        $liens[] = ['Voir tout le catalogue', url('/livres')];
+        ?>
+        <?= vue('partials/vide', [
+            'icone' => '&#128269;',
+            'titre' => 'Aucun ouvrage ne correspond'
                 . ($f['q'] !== '' ? ' a « ' . $f['q'] . ' »' : ' a ces filtres')
-                . ($f['dispo'] === '1' ? ' parmi les ouvrages disponibles' : '') . '.';
-            ?>
-            <p class="etat-vide-titre"><?= e($message) ?></p>
-            <ul>
-                <li>Verifiez l'orthographe, ou essayez seulement un mot du titre ou le nom de l'auteur.</li>
-                <?php if ($f['dispo'] === '1'): ?>
-                    <li><a href="<?= e(url('/livres', params_filtres($f, ['dispo', 'page']))) ?>">Afficher aussi les ouvrages deja empruntes</a></li>
-                <?php endif; ?>
-                <?php if ($f['categorie'] > 0): ?>
-                    <li><a href="<?= e(url('/livres', params_filtres($f, ['categorie', 'page']))) ?>">Chercher dans toutes les categories</a></li>
-                <?php endif; ?>
-                <li><a href="<?= e(url('/livres')) ?>">Voir tout le catalogue</a></li>
-            </ul>
-        <?php else: ?>
-            <p class="etat-vide-titre">Le catalogue est vide pour le moment.</p>
-            <p>Les ouvrages apparaitront ici des qu'un bibliothecaire les aura ajoutes.</p>
-        <?php endif; ?>
-    </div>
+                . ($f['dispo'] === '1' ? ' parmi les ouvrages disponibles' : '') . '.',
+            'texte' => "Verifiez l'orthographe, ou essayez seulement un mot du titre ou le nom de l'auteur.",
+            'liens' => $liens,
+        ]) ?>
+    <?php else: ?>
+        <?= vue('partials/vide', [
+            'titre' => 'Le catalogue est vide pour le moment.',
+            'texte' => "Les ouvrages apparaitront ici des qu'un bibliothecaire les aura ajoutes.",
+        ]) ?>
+    <?php endif; ?>
 <?php else: ?>
     <p class="compteur">
         <?= $total ?> ouvrage<?= $total > 1 ? 's' : '' ?><?= filtres_actifs($f) ? ' trouve' . ($total > 1 ? 's' : '') : ' au catalogue' ?>

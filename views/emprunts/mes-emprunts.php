@@ -1,11 +1,19 @@
 <h1>Mes emprunts</h1>
 
 <?php if (!$u['adherent_id']): ?>
-    <p class="vide">Votre compte n'est pas relie a une carte d'adherent, vous n'avez donc pas d'emprunts. Passez a l'accueil de la bibliotheque pour en faire une.</p>
+    <?= vue('partials/vide', [
+        'icone' => '&#128179;',
+        'titre' => "Votre compte n'est pas relie a une carte d'adherent.",
+        'texte' => "Vous n'avez donc pas d'emprunts. Passez a l'accueil de la bibliotheque pour faire votre carte.",
+    ]) ?>
 <?php else: ?>
     <h2>En cours (<?= count($enCours) ?>)</h2>
     <?php if (!$enCours): ?>
-        <p class="vide">Vous n'avez aucun livre en ce moment. <a href="<?= e(url('/livres')) ?>">Chercher un livre dans le catalogue</a></p>
+        <?= vue('partials/vide', [
+            'titre' => "Vous n'avez aucun livre en ce moment.",
+            'texte' => 'Trouvez un livre disponible dans le catalogue puis passez au guichet avec votre carte.',
+            'liens' => [['Voir les livres disponibles', url('/livres', ['dispo' => '1'])]],
+        ]) ?>
     <?php else: ?>
         <table>
             <thead><tr><th>Livre</th><th>Emprunte le</th><th>A rendre le</th><th>Statut</th><th></th></tr></thead>
@@ -25,7 +33,7 @@
 
     <h2>Historique (<?= count($rendus) ?>)</h2>
     <?php if (!$rendus): ?>
-        <p class="vide">Aucun livre rendu pour l'instant.</p>
+        <?= vue('partials/vide', ['icone' => '&#128218;', 'titre' => "Aucun livre rendu pour l'instant.", 'texte' => 'Les livres rendus apparaitront ici.']) ?>
     <?php else: ?>
         <table>
             <thead><tr><th>Livre</th><th>Emprunte le</th><th>Rendu le</th></tr></thead>

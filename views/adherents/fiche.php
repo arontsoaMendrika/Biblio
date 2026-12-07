@@ -29,7 +29,7 @@
 <section class="carte">
     <h2>Prets en cours (<?= count($enCours) ?>)</h2>
     <?php if (!$enCours): ?>
-        <p class="vide">Aucun livre en ce moment.</p>
+        <?= vue('partials/vide', ['titre' => 'Aucun livre en ce moment.', 'liens' => [['Enregistrer un pret (livres disponibles)', url('/livres', ['dispo' => '1'])]]]) ?>
     <?php else: ?>
         <table>
             <thead><tr><th>Livre</th><th>Emprunte le</th><th>A rendre le</th><th>Statut</th></tr></thead>
@@ -48,7 +48,7 @@
 
     <h2>Historique (<?= count($rendus) ?>)</h2>
     <?php if (!$rendus): ?>
-        <p class="vide">Aucun livre rendu pour l'instant.</p>
+        <?= vue('partials/vide', ['icone' => '&#128218;', 'titre' => "Aucun livre rendu pour l'instant.", 'texte' => 'Les livres rendus apparaitront ici.']) ?>
     <?php else: ?>
         <table>
             <thead><tr><th>Livre</th><th>Emprunte le</th><th>Rendu le</th></tr></thead>

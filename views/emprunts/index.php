@@ -14,18 +14,18 @@
 </nav>
 
 <?php if ($total === 0): ?>
-    <div class="etat-vide">
-        <p class="etat-vide-titre">
-            <?= e([
-                'non_rendus' => 'Tous les livres sont rendus, aucun pret en cours.',
-                'en_cours' => 'Aucun pret en cours dans les temps.',
-                'retard' => 'Aucun pret en retard, bravo !',
-                'rendus' => 'Aucun livre rendu pour le moment.',
-                'tous' => 'Aucun pret enregistre pour le moment.',
-            ][$statut]) ?>
-        </p>
-        <p><a href="<?= e(url('/livres', ['dispo' => '1'])) ?>">Enregistrer un pret depuis le catalogue</a></p>
-    </div>
+    <?= vue('partials/vide', [
+        'icone' => in_array($statut, ['retard', 'non_rendus'], true) ? '&#10004;' : '&#128214;',
+        'titre' => [
+            'non_rendus' => 'Tous les livres sont rendus, aucun pret en cours.',
+            'en_cours' => 'Aucun pret en cours dans les temps.',
+            'retard' => 'Aucun pret en retard, bravo !',
+            'rendus' => 'Aucun livre rendu pour le moment.',
+            'tous' => 'Aucun pret enregistre pour le moment.',
+        ][$statut],
+        'texte' => 'Pour preter un livre, choisissez-le dans le catalogue puis cliquez sur « Enregistrer un pret ».',
+        'liens' => [['Enregistrer un pret depuis le catalogue', url('/livres', ['dispo' => '1'])]],
+    ]) ?>
 <?php else: ?>
     <p class="compteur"><?= $total ?> pret<?= $total > 1 ? 's' : '' ?><?php if ($pages > 1): ?> - page <?= $page ?> sur <?= $pages ?><?php endif; ?></p>
     <table>
