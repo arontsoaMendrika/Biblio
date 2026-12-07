@@ -21,7 +21,7 @@ Flight::route('GET /', function () {
 });
 
 Flight::route('GET /adherents', function () {
-    $parPage = 1;
+    $parPage = 10;
     $total = adherents_compter();
     $pages = max(1, (int) ceil($total / $parPage));
     $page = (int) (Flight::request()->query->page ?? 1);
