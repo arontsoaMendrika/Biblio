@@ -36,6 +36,9 @@
             <?php else: ?>
                 <p class="aide"><a href="<?= e(url('/connexion')) ?>">Connectez-vous</a> pour suivre vos emprunts.</p>
             <?php endif; ?>
+            <?php if (peut($u, 'supprimer_livre')): ?>
+                <a class="bouton danger" href="<?= e(url('/livres/' . $livre['id'] . '/supprimer')) ?>">Supprimer definitivement</a>
+            <?php endif; ?>
         </div>
     </aside>
 </div>

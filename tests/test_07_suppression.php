@@ -1,0 +1,112 @@
+<?php
+// Besoin 7 (partie Mandresy) : confirmation, suppression definitive, droits, prets lies, journal
+
+function admin(): Navigateur
+{
+    $n = new Navigateur();
+    $n->connecter('admin@biblio.example');
+    return $n;
+}
+
+// un livre jamais prete, cree pour le test
+function livre_jamais_prete(): int
+{
+    sql("INSERT INTO livres (titre, annee, auteur_id, categorie_id, isbn, exemplaires) VALUES ('Livre en double par erreur', 2020, 1, 3, '9780000000002', 2)");
+    return (int) sql_valeur("SELECT id FROM livres WHERE titre = 'Livre en double par erreur'");
+}
+
+test('la confirmation nomme le livre et dit ce qui va disparaitre', function () {
+    $id = livre_jamais_prete();
+    $r = admin()->get("/livres/$id/supprimer");
+    verifier_egal(200, $r->code, 'code');
+    verifier($r->contient('Supprimer definitivement « Livre en double par erreur » ?'), 'question avec le titre');
+    verifier($r->contient('aucun pret ni aucun adherent'), 'ce qui est touche');
+    verifier($r->contient('Annuler'), 'bouton annuler');
+});
+
+test('ouvrir la page de confirmation ne supprime rien, et sans "confirmer" non plus', function () {
+    $id = (int) sql_valeur("SELECT id FROM livres WHERE titre = 'Livre en double par erreur'");
+    $n = admin();
+    $n->get("/livres/$id/supprimer");
+    $r = $n->post("/livres/$id/supprimer");
+    verifier_egal("/livres/$id/supprimer", $r->redirigeVers(), 'renvoye vers la confirmation');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'toujours la');
+});
+
+test('seul l\'administrateur peut supprimer (gestionnaire et etudiant refuses)', function () {
+    $id = (int) sql_valeur("SELECT id FROM livres WHERE titre = 'Livre en double par erreur'");
+    foreach (['gestion@biblio.example', 'hery@univ.example'] as $email) {
+        $n = new Navigateur();
+        $n->connecter($email);
+        verifier_egal(403, $n->get("/livres/$id/supprimer")->code, "$email page");
+        verifier_egal(403, $n->post("/livres/$id/supprimer", ['confirmer' => 'oui'])->code, "$email POST");
+    }
+    verifier_egal(303, (new Navigateur())->post("/livres/$id/supprimer", ['confirmer' => 'oui'])->code, 'visiteur renvoye a la connexion');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'toujours la');
+    verifier(!str_contains((function () {
+        $n = new Navigateur();
+        $n->connecter('gestion@biblio.example');
+        return $n->get('/livres/3')->corps;
+    })(), '/supprimer'), 'le bouton n\'est pas montre au gestionnaire');
+});
+
+test('un livre avec un pret en cours ne peut pas etre supprime', function () {
+    $n = admin();
+    $page = $n->get('/livres/3/supprimer');
+    verifier($page->contient('pret(s) en cours'), 'la page explique pourquoi');
+    verifier(!str_contains($page->corps, 'name="confirmer"'), 'pas de bouton de confirmation');
+    $r = $n->post('/livres/3/supprimer', ['confirmer' => 'oui']);
+    verifier_egal('/livres/3', $r->redirigeVers(), 'retour sur la fiche');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = 3'), 'livre toujours la');
+    verifier($n->get('/livres/3')->contient('Suppression refusee'), 'message de refus');
+});
+
+test('un livre deja prete (historique) n\'est pas supprime non plus : pas de prets orphelins', function () {
+    $n = admin();
+    $n->post('/emprunts/1/retour'); // plus aucun pret en cours sur le livre 3
+    $n->post('/livres/3/supprimer', ['confirmer' => 'oui']);
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = 3'), 'livre toujours la');
+    verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM emprunts e LEFT JOIN livres l ON l.id = e.livre_id WHERE l.id IS NULL'), 'aucun pret orphelin');
+});
+
+test('suppression definitive d\'un livre jamais prete + ligne dans le journal', function () {
+    $id = (int) sql_valeur("SELECT id FROM livres WHERE titre = 'Livre en double par erreur'");
+    $n = admin();
+    $r = $n->post("/livres/$id/supprimer", ['confirmer' => 'oui']);
+    verifier_egal(303, $r->code, 'code');
+    verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'livre supprime');
+    verifier($n->get($r->redirigeVers())->contient('a ete supprime definitivement'), 'message de succes');
+    verifier_egal(404, $n->get("/livres/$id")->code, 'la fiche donne 404');
+
+    $ligne = sql('SELECT * FROM journal_actions ORDER BY id DESC LIMIT 1')[0];
+    verifier_egal('suppression_definitive', $ligne['action'], 'action');
+    verifier_egal('admin@biblio.example', $ligne['utilisateur_email'], 'qui');
+    verifier_egal('Livre en double par erreur', $ligne['libelle'], 'quoi');
+    verifier(str_starts_with($ligne['fait_le'], date('Y-m-d')), 'quand');
+    verifier($n->get('/journal')->contient('Livre en double par erreur'), 'visible dans la page journal');
+});
+
+test('adherent : desactivation (logique) refusee s\'il a des livres, puis possible et reactivable', function () {
+    $n = admin();
+    // lalaina (2) a un pret en retard
+    verifier($n->get('/adherents/2/desactiver')->contient('Impossible de desactiver'), 'refus si livres pas rendus');
+    $n->post('/adherents/2/desactiver', ['confirmer' => 'oui']);
+    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 2'), 'toujours active');
+
+    // fara (3) a tout rendu
+    verifier($n->get('/adherents/3/desactiver')->contient('Desactiver la carte C0003 de Fara Randria ?'), 'confirmation nominative');
+    $n->post('/adherents/3/desactiver', ['confirmer' => 'oui']);
+    verifier_egal(0, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 3'), 'desactive');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = 3'), 'historique garde');
+
+    $n->post('/adherents/3/reactiver');
+    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 3'), 'reactive');
+    verifier_egal(2, (int) sql_valeur("SELECT COUNT(*) FROM journal_actions WHERE cible_type = 'adherent' AND cible_id = 3"), '2 lignes de journal');
+});
+
+test('le gestionnaire ne peut pas desactiver un adherent ni voir le journal', function () {
+    $n = new Navigateur();
+    $n->connecter('gestion@biblio.example');
+    verifier_egal(403, $n->post('/adherents/3/desactiver', ['confirmer' => 'oui'])->code, 'desactivation');
+    verifier_egal(403, $n->get('/journal')->code, 'journal');
+});

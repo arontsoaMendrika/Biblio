@@ -37,6 +37,10 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 6 | Mandresy | Regles du pret : exemplaire libre, carte active, aucun retard, 3 prets max, pas 2 fois le meme livre, retour entre demain et +30 jours (14 par defaut). Verif + insert dans une transaction BEGIN IMMEDIATE |
 | 07/12/2026 | 6 | Mandresy | Double envoi : bouton desactiver en js + jeton unique par affichage du formulaire garde en session. Le 2e envoi avec le meme jeton redirige vers le pret deja cree au lieu d'en creer un autre |
 | 07/12/2026 | 6 | Mandresy | Messages d'erreur sous chaque champ (`aria-invalid` + `aria-describedby`) + un resume en haut qui prend le focus. Meme rendu pour les erreurs js et serveur |
+| 07/12/2026 | 7 | les deux | Question du cours, decision par type de donnee : adherent = suppression logique (`actif = 0`, reactivable, historique garde). Livre = archivage logique (Mendrika) et suppression definitive seulement si jamais prete. Emprunt = jamais supprime (c'est l'historique). Compte utilisateur = pas de suppression dans cette version |
+| 07/12/2026 | 7 | Mandresy | Suppression definitive reservee a l'administrateur, page de confirmation qui nomme le livre et dit ce qui disparait, bouton Annuler qui a le focus par defaut |
+| 07/12/2026 | 7 | Mandresy | Journal `journal_actions` : qui (id + email recopie), quoi (action, type, id, libelle recopie), quand. On recopie le libelle pour que la ligne reste lisible apres la suppression |
+| 07/12/2026 | 7 | Mandresy | Desactivation d'un adherent refusee tant qu'il a des livres pas rendus |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
