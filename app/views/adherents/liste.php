@@ -1,0 +1,28 @@
+<h1>Adhérents (<?= (int) $total ?>)</h1>
+
+<?php if (empty($adherents)): ?>
+  <p class="vide">Aucun adhérent pour le moment.</p>
+<?php else: ?>
+  <table>
+    <thead>
+      <tr><th>Carte</th><th>Nom</th><th>Prénom</th><th>Email</th><th></th></tr>
+    </thead>
+    <tbody>
+      <?php foreach ($adherents as $a): ?>
+        <tr>
+          <td><?= e($a['numero_carte']) ?></td>
+          <td><?= e($a['nom']) ?></td>
+          <td><?= e($a['prenom']) ?></td>
+          <td><?= e($a['email']) ?></td>
+          <td><a href="/adherents/<?= (int) $a['id'] ?>">Détail</a></td>
+        </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+
+  <p class="pagination">
+    <?php if ($page > 1): ?><a href="/adherents?page=<?= $page - 1 ?>">« Précédent</a><?php endif; ?>
+    <span>Page <?= (int) $page ?> sur <?= (int) $pages ?></span>
+    <?php if ($page < $pages): ?><a href="/adherents?page=<?= $page + 1 ?>">Suivant »</a><?php endif; ?>
+  </p>
+<?php endif; ?>
