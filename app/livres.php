@@ -3,6 +3,12 @@
 
 const PAR_PAGE_DEFAUT = 20;
 
+// nombre de lignes par page (preference de l'utilisateur au besoin 9)
+function par_page(): int
+{
+    return PAR_PAGE_DEFAUT;
+}
+
 // nombre de prets pas rendus par livre (sert a calculer la disponibilite)
 const SQL_PRETS_EN_COURS = "SELECT livre_id, COUNT(*) AS en_cours FROM emprunts
                             WHERE date_retour_effective IS NULL GROUP BY livre_id";

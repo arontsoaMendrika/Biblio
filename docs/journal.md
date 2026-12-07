@@ -33,6 +33,10 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 5 | Mandresy | Historique anonyme pour les etudiants : les colonnes de l'adherent sont meme pas dans le SELECT, comme ca pas de risque de les afficher par erreur |
 | 07/12/2026 | 5 | Mandresy | PDO qui compte les requetes (`PdoCompteur` dans app/db.php) + entete `X-Nb-Requetes` en mode debug pour verifier le N+1 dans les tests |
 | 07/12/2026 | 5 | Mandresy | Le fil d'ariane et le bouton retour de la fiche reprennent les filtres du catalogue gardes en session |
+| 07/12/2026 | 6 | les deux | Question du cours : c'est le serveur qui valide en dernier. La validation du navigateur c'est pour aider l'utilisateur (message tout de suite) mais elle se contourne avec curl ou les outils du navigateur, donc tout est reverifier dans la route |
+| 07/12/2026 | 6 | Mandresy | Regles du pret : exemplaire libre, carte active, aucun retard, 3 prets max, pas 2 fois le meme livre, retour entre demain et +30 jours (14 par defaut). Verif + insert dans une transaction BEGIN IMMEDIATE |
+| 07/12/2026 | 6 | Mandresy | Double envoi : bouton desactiver en js + jeton unique par affichage du formulaire garde en session. Le 2e envoi avec le meme jeton redirige vers le pret deja cree au lieu d'en creer un autre |
+| 07/12/2026 | 6 | Mandresy | Messages d'erreur sous chaque champ (`aria-invalid` + `aria-describedby`) + un resume en haut qui prend le focus. Meme rendu pour les erreurs js et serveur |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)

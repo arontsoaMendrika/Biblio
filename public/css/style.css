@@ -158,3 +158,13 @@ th { background: var(--fond); font-size: .9rem; }
 @media (max-width: 760px) { .fiche { grid-template-columns: 1fr; } }
 .disponibilite h2 { margin-top: 0; }
 .aide { color: var(--gris); font-size: .9rem; }
+
+/* ---- prets ---- */
+.onglets { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 2px solid var(--bord); margin-bottom: 1rem; }
+.onglets a { padding: .5rem .9rem; text-decoration: none; border-radius: var(--rayon) var(--rayon) 0 0; }
+.onglets a.actif { background: #fff; border: 2px solid var(--bord); border-bottom-color: #fff; margin-bottom: -2px; font-weight: 600; }
+.onglets .nb { color: var(--gris); font-size: .85rem; }
+.bouton.petit, button.bouton.petit { padding: .2rem .6rem; font-size: .85rem; }
+.carte.etroite.large { max-width: 620px; }
+.champ input[type="text"], .champ input[type="email"], .champ input[type="password"], .champ input[type="date"], .champ select { width: 100%; max-width: 420px; }
+button[disabled] { opacity: .6; cursor: progress; }
