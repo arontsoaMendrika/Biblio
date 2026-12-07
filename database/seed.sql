@@ -13,7 +13,17 @@ INSERT INTO livres (titre, annee,auteur_id, categorie_id) VALUES
 
 INSERT INTO adherents (numero_carte, nom, prenom, email, telephone) VALUES
   ('C0001', 'Rakoto', 'Hery', 'hery@univ.example', '0340000001'),
-  ('C0002', 'Rasoa', 'Lalaina', 'lalaina@univ.example', '0340000002');
+  ('C0002', 'Rasoa', 'Lalaina', 'lalaina@univ.example', '0340000002'),
+  ('C0003', 'Randria', 'Fara', 'fara@univ.example', '0340000003');
 
 INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES
   (1, 3, '2026-12-01', '2026-12-15');
+
+-- comptes de demo (Mandresy) : mot de passe "Biblio2026!" pour tous, stocke hache (bcrypt)
+-- le dernier compte n'a pas encore verifie son email (pour tester la verification)
+INSERT INTO utilisateurs (email, mot_de_passe, role, adherent_id, email_verifie) VALUES
+  ('admin@biblio.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'administrateur', NULL, 1),
+  ('gestion@biblio.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'gestionnaire', NULL, 1),
+  ('hery@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 1, 1),
+  ('lalaina@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 2, 1),
+  ('fara@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 3, 0);

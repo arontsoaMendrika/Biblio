@@ -99,8 +99,27 @@ function verifier_csrf(): void
 {
     $recu = (string) (Flight::request()->data->_csrf ?? '');
     if ($recu === '' || !hash_equals(jeton_csrf(), $recu)) {
-        page_erreur(419, 'Formulaire expire', 'Le formulaire a expire ou ne vient pas de cette page. Rechargez la page et recommencez.');
+        page_erreur(403, 'Formulaire expire', 'Le formulaire a expire ou ne vient pas de cette page. Rechargez la page et recommencez.');
     }
+}
+
+// ---- erreurs de formulaire, affichees sous le champ concerne ----
+
+// attributs a mettre sur l'input : aria-invalid + lien vers le message
+function attr_erreur(array $erreurs, string $champ): string
+{
+    if (empty($erreurs[$champ])) {
+        return '';
+    }
+    return ' aria-invalid="true" aria-describedby="err-' . e($champ) . '"';
+}
+
+function erreur_champ(array $erreurs, string $champ): string
+{
+    if (empty($erreurs[$champ])) {
+        return '<p class="erreur-champ" id="err-' . e($champ) . '" hidden></p>';
+    }
+    return '<p class="erreur-champ" id="err-' . e($champ) . '">' . e($erreurs[$champ]) . '</p>';
 }
 
 // ---- petits utilitaires ----

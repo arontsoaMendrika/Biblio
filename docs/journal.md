@@ -14,3 +14,10 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 3 | Mandresy | Fil d'ariane passe a chaque page (`'ariane' => [...]`), 3 niveaux max (Accueil > liste > fiche > confirmation). Plan du site dans `docs/plan-du-site.md` |
 | 07/12/2026 | 3 | Mandresy | Les adresses du menu qui sont pas encore codees ont une page "bientot" (`app/routes/provisoire.php`) pour eviter les liens morts, chaque besoin enleve sa ligne |
 | 07/12/2026 | 3 | Mandresy | J'ai fait l'accueil et la 404 en version simple pour pouvoir tester le menu (c'etait a Mendrika), elle peut les reprendre si elle veut |
+| 07/12/2026 | 1 | les deux | Question du cours : on stocke jamais un mot de passe en clair parce que si la base fuite (copie du fichier sqlite, sauvegarde...) tout les comptes sont pris, et en plus les gens reutilisent leur mot de passe ailleurs. Avec `password_hash` meme nous on peut pas le relire |
+| 07/12/2026 | 1 | Mandresy | Limite : 5 echecs en 15 min pour un meme email depuis la meme ip, et 20 echecs par ip. Pas juste par email sinon quelqu'un peut bloquer le compte d'un autre exprès. Table `tentatives_connexion` |
+| 07/12/2026 | 1 | Mandresy | Message unique "Email ou mot de passe incorrect." et on fait un `password_verify` meme si l'email existe pas (sinon on devine au temps de reponse) |
+| 07/12/2026 | 1 | Mandresy | Mot de passe oublie : meme message que le compte existe ou non, jeton aleatoire de 64 caracteres, stocke en sha256, valable 1h, une seule utilisation |
+| 07/12/2026 | 1 | Mandresy | Verification email : lien 24h qui ouvre une page avec un bouton (POST) pour pas modifier la base sur un GET. Un compte pas verifie peut pas se connecter, un nouveau lien est renvoyer |
+| 07/12/2026 | 1 | Mandresy | Pas de SMTP en local : les mails sont ecrits dans `storage/mails.log`. Session php qui expire apres 2h sans activite, id de session regenere a la connexion |
+| 07/12/2026 | 1 | Mandresy | Tests en scripts php maison (`php tests/run.php`) : ils lancent le serveur integre sur une base de test et envoient des vraies requetes |

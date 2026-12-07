@@ -1,0 +1,115 @@
+<?php
+// Lance tous les tests : php tests/run.php            (tous les fichiers tests/test_*.php)
+//                        php tests/run.php autorisation (seulement ceux qui contiennent "autorisation")
+//
+// Le script cree une base de test a part, lance le serveur integre de php
+// sur un port libre, execute les tests puis arrete le serveur.
+
+require __DIR__ . '/lib.php';
+
+$racine = dirname(__DIR__);
+$dossier = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'biblio-tests-' . getmypid();
+@mkdir($dossier);
+
+// options php a repasser aux sous-processus quand on a lance php avec -n
+function options_php(): array
+{
+    if (php_ini_loaded_file() !== false) {
+        return [];
+    }
+    $options = ['-n', '-d', 'extension_dir=' . ini_get('extension_dir')];
+    foreach (['pdo_sqlite', 'sqlite3', 'curl', 'mbstring', 'openssl'] as $ext) {
+        if (extension_loaded($ext)) {
+            $options[] = '-d';
+            $options[] = "extension=$ext";
+        }
+    }
+    return $options;
+}
+
+function port_libre(): int
+{
+    for ($i = 0; $i < 50; $i++) {
+        $port = random_int(8100, 8999);
+        $s = @fsockopen('127.0.0.1', $port, $no, $err, 0.2);
+        if ($s === false) {
+            return $port;
+        }
+        fclose($s);
+    }
+    throw new RuntimeException('pas de port libre');
+}
+
+$port = port_libre();
+$env = [
+    'BIBLIO_DB' => "$dossier/test.sqlite",
+    'BIBLIO_MAIL_LOG' => "$dossier/mails.log",
+    'BIBLIO_DEBUG' => '1',
+    'BIBLIO_URL' => "http://127.0.0.1:$port",
+];
+foreach ($env as $nom => $valeur) {
+    putenv("$nom=$valeur");
+}
+$envProcessus = $env + getenv();
+
+function lancer_php(array $arguments, array $env, string $dossier): void
+{
+    $proc = proc_open(array_merge([PHP_BINARY], options_php(), $arguments), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dossier, $env);
+    $sortie = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+    if (proc_close($proc) !== 0) {
+        throw new RuntimeException("echec de php " . implode(' ', $arguments) . " :\n$sortie");
+    }
+}
+
+// remet la base de test a zero (appele avant chaque fichier de test)
+function reinitialiser_base(): void
+{
+    global $racine, $envProcessus;
+    @unlink(getenv('BIBLIO_MAIL_LOG'));
+    lancer_php(["$racine/database/init.php"], $envProcessus, $racine);
+}
+
+$serveur = proc_open(
+    array_merge([PHP_BINARY], options_php(), ['-S', "127.0.0.1:$port", '-t', "$racine/public", "$racine/public/index.php"]),
+    [0 => ['pipe', 'r'], 1 => ['file', "$dossier/serveur.log", 'a'], 2 => ['file', "$dossier/serveur.log", 'a']],
+    $pipes,
+    $racine,
+    $envProcessus
+);
+
+// on attend que le serveur reponde
+for ($i = 0; $i < 50; $i++) {
+    $s = @fsockopen('127.0.0.1', $port, $no, $err, 0.2);
+    if ($s) {
+        fclose($s);
+        break;
+    }
+    usleep(100000);
+}
+
+$filtre = $argv[1] ?? '';
+$fichiers = glob(__DIR__ . '/test_*.php');
+sort($fichiers);
+$debut = microtime(true);
+
+try {
+    foreach ($fichiers as $fichier) {
+        if ($filtre !== '' && !str_contains(basename($fichier), $filtre)) {
+            continue;
+        }
+        echo "\n" . basename($fichier) . "\n";
+        reinitialiser_base();
+        require $fichier;
+    }
+} finally {
+    proc_terminate($serveur);
+    proc_close($serveur);
+}
+
+$duree = round(microtime(true) - $debut, 1);
+$nbEchecs = count($GLOBALS['echecs']);
+echo "\n{$GLOBALS['nb_ok']} test(s) ok, $nbEchecs echec(s) en {$duree}s\n";
+if ($nbEchecs > 0) {
+    echo "Journal du serveur : $dossier/serveur.log\n";
+}
+exit($nbEchecs > 0 ? 1 : 0);

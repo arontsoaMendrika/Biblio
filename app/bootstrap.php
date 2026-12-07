@@ -5,6 +5,9 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/vue.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/navigation.php';
+require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/jetons.php';
+require_once __DIR__ . '/tentatives.php';
 
 date_default_timezone_set('Indian/Antananarivo');
 
