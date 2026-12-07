@@ -15,6 +15,8 @@ require_once __DIR__ . '/adherents.php';
 require_once __DIR__ . '/journal.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/graphiques.php';
+require_once __DIR__ . '/langue.php';
+require_once __DIR__ . '/parametres.php';
 
 date_default_timezone_set('Indian/Antananarivo');
 

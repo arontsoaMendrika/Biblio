@@ -43,7 +43,14 @@ CREATE TABLE utilisateurs (
     CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
   adherent_id INTEGER REFERENCES adherents(id),
   -- besoin 1 (Mandresy) : le compte doit confirmer son adresse
-  email_verifie INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1))
+  email_verifie INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1)),
+  -- besoin 9 (Mandresy) : preferences gardees en base (pas perdues a la deconnexion)
+  langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+  par_page INTEGER NOT NULL DEFAULT 20 CHECK (par_page IN (10, 20, 50)),
+  notif_rappel INTEGER NOT NULL DEFAULT 1 CHECK (notif_rappel IN (0, 1)),
+  notif_retard INTEGER NOT NULL DEFAULT 1 CHECK (notif_retard IN (0, 1)),
+  -- nouvelle adresse pas encore confirmee (l'ancienne reste active en attendant)
+  email_en_attente TEXT
 );
 
 CREATE TABLE emprunts (

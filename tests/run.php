@@ -76,6 +76,13 @@ function ajouter_gros_jeu(): void
     lancer_php(["$racine/database/gros_jeu.php"], $envProcessus, $racine);
 }
 
+// lance un script du dossier scripts/ avec la base de test
+function lancer_script(string $nom): void
+{
+    global $racine, $envProcessus;
+    lancer_php(["$racine/scripts/$nom"], $envProcessus, $racine);
+}
+
 $serveur = proc_open(
     array_merge([PHP_BINARY], options_php(), ['-S', "127.0.0.1:$port", '-t', "$racine/public", "$racine/public/index.php"]),
     [0 => ['pipe', 'r'], 1 => ['file', "$dossier/serveur.log", 'a'], 2 => ['file', "$dossier/serveur.log", 'a']],

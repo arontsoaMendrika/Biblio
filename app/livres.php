@@ -6,7 +6,8 @@ const PAR_PAGE_DEFAUT = 20;
 // nombre de lignes par page (preference de l'utilisateur au besoin 9)
 function par_page(): int
 {
-    return PAR_PAGE_DEFAUT;
+    $u = utilisateur_courant();
+    return in_array((int) ($u['par_page'] ?? 0), [10, 20, 50], true) ? (int) $u['par_page'] : PAR_PAGE_DEFAUT;
 }
 
 // nombre de prets pas rendus par livre (sert a calculer la disponibilite)
