@@ -152,3 +152,9 @@ th { background: var(--fond); font-size: .9rem; }
 .pagination .page-courante { background: var(--bleu); color: #fff; border-color: var(--bleu); font-weight: 600; }
 .etat-vide { background: #fff; border: 1px dashed #8c959f; border-radius: var(--rayon); padding: 1.5rem; }
 .etat-vide-titre { font-weight: 600; font-size: 1.1rem; margin-top: 0; }
+
+/* ---- fiche livre ---- */
+.fiche { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+@media (max-width: 760px) { .fiche { grid-template-columns: 1fr; } }
+.disponibilite h2 { margin-top: 0; }
+.aide { color: var(--gris); font-size: .9rem; }

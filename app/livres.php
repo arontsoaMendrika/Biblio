@@ -123,7 +123,61 @@ function isbn_lisible(?string $isbn): string
 }
 
 // adresse du catalogue avec les derniers filtres utilises (pour le bouton "Retour au catalogue")
+function chemin_retour_catalogue(): string
+{
+    $filtres = $_SESSION['filtres_catalogue'] ?? [];
+    return '/livres' . ($filtres ? '?' . http_build_query($filtres) : '');
+}
+
 function url_retour_catalogue(): string
 {
-    return url('/livres', $_SESSION['filtres_catalogue'] ?? []);
+    return url(chemin_retour_catalogue());
+}
+
+// ---------- fiche d'un livre (besoin 5) ----------
+// une seule requete pour le livre + auteur + categorie + disponibilite + prochain retour
+
+function livre_par_id(int $id): ?array
+{
+    return une_ligne(
+        "SELECT l.id, l.titre, l.annee, l.isbn, l.exemplaires, l.ajoute_le,
+                a.nom AS auteur, c.id AS categorie_id, c.nom AS categorie,
+                COALESCE(p.en_cours, 0) AS en_cours,
+                l.exemplaires - COALESCE(p.en_cours, 0) AS disponibles,
+                p.prochain_retour
+         FROM livres l
+         JOIN auteurs a ON a.id = l.auteur_id
+         JOIN categories c ON c.id = l.categorie_id
+         LEFT JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
+                    FROM emprunts WHERE date_retour_effective IS NULL AND livre_id = :id1
+                    GROUP BY livre_id) p ON p.livre_id = l.id
+         WHERE l.id = :id2",
+        ['id1' => $id, 'id2' => $id]
+    );
+}
+
+// historique des prets d'un livre, les plus recents d'abord, en UNE requete (pas de N+1).
+// Pour un etudiant on ne selectionne meme pas les colonnes de l'adherent :
+// impossible de les afficher par erreur. "est_moi" dit si c'est son propre pret.
+function historique_livre(int $livreId, ?array $u, int $limite = 10): array
+{
+    $voirNoms = peut($u, 'gerer_prets');
+    $colonnesAdherent = $voirNoms
+        ? 'ad.id AS adherent_id, ad.prenom, ad.nom, ad.numero_carte,'
+        : '';
+    $jointure = $voirNoms ? 'JOIN adherents ad ON ad.id = e.adherent_id' : '';
+
+    $lignes = toutes_lignes(
+        "SELECT e.id, e.date_emprunt, e.date_retour_prevue, e.date_retour_effective,
+                $colonnesAdherent
+                (e.adherent_id = :moi) AS est_moi,
+                " . SQL_STATUT_EMPRUNT . " AS statut,
+                COUNT(*) OVER () AS total
+         FROM emprunts e $jointure
+         WHERE e.livre_id = :livre
+         ORDER BY e.date_emprunt DESC, e.id DESC
+         LIMIT :limite",
+        ['livre' => $livreId, 'moi' => (int) ($u['adherent_id'] ?? 0), 'aujourdhui' => aujourdhui(), 'limite' => $limite]
+    );
+    return ['lignes' => $lignes, 'total' => $lignes ? (int) $lignes[0]['total'] : 0, 'voirNoms' => $voirNoms];
 }

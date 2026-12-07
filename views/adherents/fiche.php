@@ -1,0 +1,54 @@
+<h1><?= e($a['prenom'] . ' ' . $a['nom']) ?></h1>
+
+<?php if (!(int) $a['actif']): ?>
+    <div class="flash flash-info" role="status">Cet adherent est desactive : il ne peut plus emprunter.</div>
+<?php endif; ?>
+
+<section class="carte">
+    <dl class="infos">
+        <dt>Carte</dt><dd><?= e($a['numero_carte']) ?></dd>
+        <dt>Email</dt><dd><?= e($a['email']) ?></dd>
+        <dt>Telephone</dt><dd><?= e($a['telephone'] ?: 'non renseigne') ?></dd>
+        <dt>Inscrit le</dt><dd><?= e(date_fr($a['date_inscription'])) ?></dd>
+        <dt>Statut</dt><dd><?= (int) $a['actif'] ? 'Actif' : 'Desactive' ?></dd>
+    </dl>
+</section>
+
+<section class="carte">
+    <h2>Prets en cours (<?= count($enCours) ?>)</h2>
+    <?php if (!$enCours): ?>
+        <p class="vide">Aucun livre en ce moment.</p>
+    <?php else: ?>
+        <table>
+            <thead><tr><th>Livre</th><th>Emprunte le</th><th>A rendre le</th><th>Statut</th></tr></thead>
+            <tbody>
+            <?php foreach ($enCours as $e): ?>
+                <tr>
+                    <td><a href="<?= e(url('/emprunts/' . $e['id'])) ?>"><?= e($e['titre']) ?></a></td>
+                    <td><?= e(date_fr($e['date_emprunt'])) ?></td>
+                    <td><?= e(date_fr($e['date_retour_prevue'])) ?></td>
+                    <td><span class="statut statut-<?= e($e['statut']) ?>"><?= e(libelle_statut($e['statut'])) ?></span></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
+    <h2>Historique (<?= count($rendus) ?>)</h2>
+    <?php if (!$rendus): ?>
+        <p class="vide">Aucun livre rendu pour l'instant.</p>
+    <?php else: ?>
+        <table>
+            <thead><tr><th>Livre</th><th>Emprunte le</th><th>Rendu le</th></tr></thead>
+            <tbody>
+            <?php foreach ($rendus as $e): ?>
+                <tr>
+                    <td><a href="<?= e(url('/emprunts/' . $e['id'])) ?>"><?= e($e['titre']) ?></a></td>
+                    <td><?= e(date_fr($e['date_emprunt'])) ?></td>
+                    <td><?= e(date_fr($e['date_retour_effective'])) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</section>

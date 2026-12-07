@@ -29,6 +29,10 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 4 | Mandresy | Ajout dans `livres` : `isbn` (unique), `exemplaires`, `ajoute_le` + index sur les emprunts. Disponibilite = exemplaires - prets pas rendus, calculee dans la requete |
 | 07/12/2026 | 4 | Mandresy | Recherche insensible aux accents avec une fonction sqlite `sans_accents` declaree en php. Les `%` et `_` tapes par l'utilisateur sont echapper dans le LIKE |
 | 07/12/2026 | 4 | Mandresy | Filtres dans l'adresse (rafraichir ou partager garde tout) + copie en session pour le bouton retour de la fiche. Recherche en direct avec debounce 350 ms qui remplace juste la zone des resultats |
+| 07/12/2026 | 5 | les deux | Question du cours : sur la fiche on affiche le livre, sa dispo, le prochain retour et les 10 derniers prets. Pas toute la liste des prets (ca grossit avec le temps), et tout est recupere en 2 requetes avec des jointures, pas une requete par pret |
+| 07/12/2026 | 5 | Mandresy | Historique anonyme pour les etudiants : les colonnes de l'adherent sont meme pas dans le SELECT, comme ca pas de risque de les afficher par erreur |
+| 07/12/2026 | 5 | Mandresy | PDO qui compte les requetes (`PdoCompteur` dans app/db.php) + entete `X-Nb-Requetes` en mode debug pour verifier le N+1 dans les tests |
+| 07/12/2026 | 5 | Mandresy | Le fil d'ariane et le bouton retour de la fiche reprennent les filtres du catalogue gardes en session |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
