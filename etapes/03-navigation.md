@@ -6,28 +6,28 @@
 
 ## Éléments à réaliser
 
-- [ ] Menu principal adapté aux étudiants et aux bibliothécaires
+- [x] Menu principal adapté aux étudiants et aux bibliothécaires
 - [ ] Routes (une adresse par écran : catalogue, détail d'un ouvrage, prêts, profil)
-- [ ] Fil d'Ariane
+- [x] Fil d'Ariane
 - [ ] Page d'accueil avec un accès rapide au catalogue
-- [ ] Page 404
+- [x] Page 404
 
 ## Pièges à vérifier
 
-- [ ] Menu adapté au rôle (pas le même menu pour tous)
+- [x] Menu adapté au rôle (pas le même menu pour tous)
 - [ ] Retour arrière toujours possible
 - [ ] Aucun lien mort (parcourir tous les liens)
 - [ ] L'état important survit au rafraîchissement de la page
-- [ ] Pas plus de 3 niveaux à traverser pour atteindre un écran
+- [x] Pas plus de 3 niveaux à traverser pour atteindre un écran
 
 ## Critères d'acceptation
 
-- [ ] Plan du site (liste des écrans et de leurs adresses) dans `docs/`
+- [x] Plan du site (liste des écrans et de leurs adresses) dans `docs/`
 - [ ] Un étudiant peut atteindre le catalogue et ses prêts; un bibliothécaire peut aussi atteindre la gestion des ouvrages et le tableau de bord
 - [ ] Chaque écran a sa propre adresse, partageable
-- [ ] Une adresse inexistante affiche une page 404 avec un lien vers l'accueil
+- [x] Une adresse inexistante affiche une page 404 avec un lien vers l'accueil
 - [ ] Rafraîchir la page ne ramène pas à l'accueil
-- [ ] Un visiteur non connecté et un admin ne voient pas le même menu
+- [x] Un visiteur non connecté et un admin ne voient pas le même menu
 
 ## Répartition
 

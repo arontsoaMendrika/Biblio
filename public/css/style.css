@@ -1,0 +1,117 @@
+/* Biblio - feuille de style unique */
+:root {
+    --bleu: #1d4e89;
+    --bleu-clair: #e8f0fa;
+    --texte: #1f2328;
+    --gris: #59636e;
+    --bord: #d0d7de;
+    --fond: #f6f8fa;
+    --vert: #1a7f37;
+    --rouge: #b42318;
+    --orange: #9a6700;
+    --rayon: 6px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--texte);
+    background: var(--fond);
+    line-height: 1.5;
+}
+
+a { color: var(--bleu); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+/* ---- entete et menu ---- */
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: .6rem 1.5rem;
+    background: var(--bleu);
+    color: #fff;
+}
+.entete a { color: #fff; text-decoration: none; }
+.logo { font-weight: 700; font-size: 1.3rem; }
+.menu ul { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.menu a { display: block; padding: .35rem .7rem; border-radius: var(--rayon); }
+.menu a:hover { background: rgba(255,255,255,.15); }
+.menu a.actif { background: #fff; color: var(--bleu); font-weight: 600; }
+.compte { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
+.compte small { opacity: .8; }
+.en-ligne { display: inline; margin: 0; }
+button.lien {
+    background: none; border: 0; padding: 0; color: inherit;
+    text-decoration: underline; cursor: pointer; font: inherit;
+}
+
+/* ---- fil d'ariane ---- */
+.ariane { padding: .5rem 1.5rem; background: #fff; border-bottom: 1px solid var(--bord); font-size: .9rem; }
+.ariane ol { list-style: none; display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+.ariane li + li::before { content: "/"; margin: 0 .5rem; color: var(--gris); }
+.ariane [aria-current] { color: var(--gris); }
+
+main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+.pied { text-align: center; color: var(--gris); font-size: .85rem; padding: 2rem 1rem; }
+
+h1 { margin-top: 0; }
+
+/* ---- boutons ---- */
+.bouton, button.bouton {
+    display: inline-block;
+    padding: .5rem 1rem;
+    border: 1px solid var(--bleu);
+    border-radius: var(--rayon);
+    background: var(--bleu);
+    color: #fff;
+    text-decoration: none;
+    font: inherit;
+    cursor: pointer;
+}
+.bouton.secondaire { background: #fff; color: var(--bleu); }
+.bouton.danger { background: var(--rouge); border-color: var(--rouge); }
+.bouton[disabled], .bouton[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
+/* ---- messages ---- */
+.flash { padding: .75rem 1rem; border-radius: var(--rayon); margin-bottom: 1rem; border: 1px solid; }
+.flash-succes { background: #dafbe1; border-color: var(--vert); }
+.flash-erreur { background: #ffebe9; border-color: var(--rouge); }
+.flash-info { background: var(--bleu-clair); border-color: var(--bleu); }
+
+/* ---- accueil / erreurs ---- */
+.accueil { background: #fff; padding: 2rem; border-radius: var(--rayon); border: 1px solid var(--bord); }
+.recherche-rapide label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.ligne { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ligne input { flex: 1; min-width: 220px; }
+.raccourcis { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0; list-style: none; margin-top: 1.5rem; }
+.raccourcis a { display: block; padding: .8rem 1.2rem; background: var(--bleu-clair); border-radius: var(--rayon); text-decoration: none; }
+.page-erreur { text-align: center; background: #fff; padding: 3rem 1rem; border-radius: var(--rayon); border: 1px solid var(--bord); }
+.code-erreur { font-size: 4rem; font-weight: 700; color: var(--bleu); margin: 0; }
+
+/* ---- formulaires ---- */
+input, select, textarea {
+    font: inherit;
+    padding: .45rem .6rem;
+    border: 1px solid #8c959f;
+    border-radius: var(--rayon);
+    background: #fff;
+}
+.champ { margin-bottom: 1rem; }
+.champ label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.champ .aide { color: var(--gris); font-size: .85rem; margin: .2rem 0 0; }
+.carte { background: #fff; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 1.5rem; margin-bottom: 1.5rem; }
+.carte.etroite { max-width: 460px; }
+.actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
+
+/* ---- tableaux ---- */
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--bord); vertical-align: top; }
+th { background: var(--fond); font-size: .9rem; }
+.vide { color: var(--gris); }

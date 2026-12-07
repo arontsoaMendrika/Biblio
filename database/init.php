@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/../app/db.php';
 
-$fichier = __DIR__ . '/../database.sqlite';
+$fichier = chemin_base();
 if (file_exists($fichier)) {
     unlink($fichier);
 }
