@@ -15,8 +15,14 @@ CREATE TABLE livres (
   titre TEXT NOT NULL,
   annee INTEGER,
   auteur_id INTEGER NOT NULL REFERENCES auteurs(id),
-  categorie_id INTEGER NOT NULL REFERENCES categories(id)
+  categorie_id INTEGER NOT NULL REFERENCES categories(id),
+  -- besoin 4 (Mandresy) : recherche par isbn, disponibilite = exemplaires - prets pas rendus
+  isbn TEXT UNIQUE,
+  exemplaires INTEGER NOT NULL DEFAULT 1 CHECK (exemplaires >= 0),
+  ajoute_le TEXT NOT NULL DEFAULT (date('now'))
 );
+CREATE INDEX idx_livres_titre ON livres (titre COLLATE NOCASE);
+CREATE INDEX idx_livres_categorie ON livres (categorie_id);
 
 CREATE TABLE adherents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,6 +54,11 @@ CREATE TABLE emprunts (
   date_retour_prevue TEXT NOT NULL,
   date_retour_effective TEXT
 );
+-- index pour que le calcul de disponibilite et les listes restent rapides avec beaucoup de lignes
+CREATE INDEX idx_emprunts_livre ON emprunts (livre_id, date_retour_effective);
+CREATE INDEX idx_emprunts_adherent ON emprunts (adherent_id, date_retour_effective);
+CREATE INDEX idx_emprunts_dates ON emprunts (date_retour_effective, date_retour_prevue);
+CREATE INDEX idx_emprunts_date_emprunt ON emprunts (date_emprunt);
 
 -- besoin 1 (Mandresy) : limite de tentatives de connexion
 -- une ligne par echec, on compte les echecs des 15 dernieres minutes

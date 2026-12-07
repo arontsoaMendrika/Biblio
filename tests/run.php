@@ -69,6 +69,13 @@ function reinitialiser_base(): void
     lancer_php(["$racine/database/init.php"], $envProcessus, $racine);
 }
 
+// ajoute le gros jeu (1000 livres, 400 adherents, des milliers de prets) a la base de test
+function ajouter_gros_jeu(): void
+{
+    global $racine, $envProcessus;
+    lancer_php(["$racine/database/gros_jeu.php"], $envProcessus, $racine);
+}
+
 $serveur = proc_open(
     array_merge([PHP_BINARY], options_php(), ['-S', "127.0.0.1:$port", '-t', "$racine/public", "$racine/public/index.php"]),
     [0 => ['pipe', 'r'], 1 => ['file', "$dossier/serveur.log", 'a'], 2 => ['file', "$dossier/serveur.log", 'a']],

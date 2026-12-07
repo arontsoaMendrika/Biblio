@@ -5,7 +5,6 @@
 
 $pagesProvisoires = [
     // chemin => [titre, droit necessaire ou null]
-    '/livres' => ['Catalogue', null],
     '/emprunts' => ['Gestion des prets', 'gerer_prets'],
     '/tableau-de-bord' => ['Tableau de bord', 'voir_tableau_de_bord'],
     '/journal' => ['Journal des actions', 'voir_journal'],
