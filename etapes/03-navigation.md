@@ -1,0 +1,37 @@
+# Besoin 3 sur 10 : Navigation
+
+> L'utilisateur doit toujours savoir où il est et comment repartir.
+
+**Question à débattre à deux :** que voit un visiteur qui tape une adresse inexistante ?
+
+## Éléments à réaliser
+
+- [ ] Menu principal adapté aux étudiants et aux bibliothécaires
+- [ ] Routes (une adresse par écran : catalogue, détail d'un ouvrage, prêts, profil)
+- [ ] Fil d'Ariane
+- [ ] Page d'accueil avec un accès rapide au catalogue
+- [ ] Page 404
+
+## Pièges à vérifier
+
+- [ ] Menu adapté au rôle (pas le même menu pour tous)
+- [ ] Retour arrière toujours possible
+- [ ] Aucun lien mort (parcourir tous les liens)
+- [ ] L'état important survit au rafraîchissement de la page
+- [ ] Pas plus de 3 niveaux à traverser pour atteindre un écran
+
+## Critères d'acceptation
+
+- [ ] Plan du site (liste des écrans et de leurs adresses) dans `docs/`
+- [ ] Un étudiant peut atteindre le catalogue et ses prêts; un bibliothécaire peut aussi atteindre la gestion des ouvrages et le tableau de bord
+- [ ] Chaque écran a sa propre adresse, partageable
+- [ ] Une adresse inexistante affiche une page 404 avec un lien vers l'accueil
+- [ ] Rafraîchir la page ne ramène pas à l'accueil
+- [ ] Un visiteur non connecté et un admin ne voient pas le même menu
+
+## Répartition
+
+- **Pilote : Mandresy**
+- **Mendrika** : routes du catalogue et des fiches d'ouvrages, page d'accueil, page 404
+- **Mandresy** : menu selon le rôle, routes des prêts et du tableau de bord, fil d'Ariane, vérification des liens
+- **Revue croisée** : parcourir toute l'application en suivant uniquement le menu
