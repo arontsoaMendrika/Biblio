@@ -27,11 +27,11 @@
 | 2 | Environnement installé | Terminé | 07/12/2026 |
 | 3 | Premier « Hello » avec Flight | Terminé | 07/12/2026 |
 | 4 | Cahier des charges lu et note de recherche commencée | Terminé | 07/12/2026 |
-| 5 | Modèle de données et base SQLite | À faire | 07/12/2026 |
-| 6 | Première entité de bout en bout (clients) | À faire | 07/12/2026 |
-| 7 | Authentification et rôles | À faire | 07/12/2026 |
-| 8 | Maquettes et retours visuels | À faire | 07/12/2026 |
-| 9 | Jalon de fin de séance | À faire | 07/12/2026 |
+| 5 | Modèle de données et base SQLite | Terminé | 07/12/2026 |
+| 6 | Première entité de bout en bout (clients) | En cours | 07/12/2026 |
+| 7 | Authentification et rôles | En cours | 07/12/2026 |
+| 8 | Maquettes et retours visuels | En cours | 07/12/2026 |
+| 9 | Jalon de fin de séance | En cours | 07/12/2026 |
 
 ---
 
@@ -55,7 +55,7 @@
 - [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
 - [x] Environnement identique ou comparable chez les deux membres
 
-**Difficultés rencontrées et solutions trouvées :**
+**Difficultés rencontrées et solutions trouvées :** sur le pc de Mandresy, `php` etait pas dans le PATH et le php de WAMP charge xdebug qui plante en ligne de commande (les scripts s'arretaient avant meme de commencer). Solution : appeler le `php.exe` de WAMP avec son chemin complet et l'option `-n` (sans php.ini), en rajoutant juste les extensions utiles avec `-d extension=pdo_sqlite` (+ `mbstring`, `openssl`, et `curl` pour les tests). C'est note dans le README.
 
 ---
 
@@ -130,7 +130,7 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 - **Dates** : stockées en texte au format `AAAA-MM-JJ`.
 - **Mots de passe** : stockés uniquement sous forme de hachage (`password_hash`), jamais en clair.
 - **Création de la base** : par script (`php database/init.php`), qui supprime et recrée `database.sqlite` à partir de `schema.sql` et `seed.sql`. La base n'est pas versionnée (`.gitignore`).
-
+- **Ajouts pendant les besoins 1 a 10 (Mandresy)** : `livres.isbn` unique + nombre d'`exemplaires` + `ajoute_le` ; dans `utilisateurs` les colonnes `email_verifie`, `email_en_attente`, `langue`, `par_page`, `notif_rappel`, `notif_retard` ; trois tables techniques `tentatives_connexion` (limite d'essais), `jetons` (liens de mot de passe oublie et de verification, stockes hashes) et `journal_actions` (qui a supprime quoi). Des index sur `emprunts` et `livres` pour que le catalogue et le tableau de bord restent rapide avec 1000 livres. Un script `database/gros_jeu.php` remplit la base avec beaucoup de donnees pour tester.
 
 
 **Difficultés rencontrées :** le fichier `database/init.php` était vide au départ, donc le script ne produisait aucun message ; nous avons compris qu'il fallait y coller le code et l'enregistrer. Ensuite, l'erreur `FOREIGN KEY constraint failed` est apparue : une ligne de `seed.sql` référençait un identifiant inexistant dans la table parente. Elle prouvait que `PRAGMA foreign_keys = ON` fonctionnait. Nous avons localisé la ligne avec `PRAGMA foreign_key_check` puis corrigé les identifiants dans seed.sql
@@ -141,17 +141,23 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste | [x] | 07/12/2026 | ETU 1 (branche `feature/adherents-crud`, pas encore fusionnee dans `dev`) |
+| Pagination | [x] | 07/12/2026 | ETU 1 (meme branche) |
+| Détail | [x] | 07/12/2026 | les deux (ETU 1 la fiche simple, ETU 2 la fiche avec les livres en cours et l'historique, route `/adherents/{id}`) |
+| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | les deux (ETU 1 sur sa branche, ETU 2 avec `page_404()` commune a toute l'appli) |
+| Formulaire de création avec validation côté serveur | [ ] | … | ETU 1 (prevu) |
+| Modification | [ ] | … | ETU 1 (prevu) |
+| Suppression avec confirmation | [x] | 07/12/2026 | ETU 2 (desactivation = suppression logique, page de confirmation, refusee si l'adherent a encore des livres) |
+
+Le formulaire avec validation serveur existe deja pour les prets (`/emprunts/nouveau`, ETU 2) : erreurs sous chaque champ, saisie gardee, code 422, protection contre le double envoi. Le formulaire adherent pourra reprendre le meme principe.
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+- **Organisation** : pas de classes ni de MVC complet, des fonctions rangees par sujet. `app/*.php` = les requetes et les regles (ex : `app/emprunts.php` contient `valider_pret()`), `app/routes/*.php` = les routes Flight d'une partie (elles sont chargees automatiquement), `views/` = le HTML. Une route fait 3 choses : verifier le droit, appeler les fonctions, rendre la vue. Plus simple a relire a deux.
+- **Acces a la base** : toujours des requetes preparees via `requete()` / `une_ligne()` / `toutes_lignes()` dans `app/db.php`. Les entiers (LIMIT, OFFSET, id) sont lies en `PDO::PARAM_INT`.
+- **Erreurs** : `page_404()` et `page_erreur()` dans `app/vue.php` affichent une page propre avec le bon code HTTP (404, 403, 410...) et des liens pour repartir, jamais de trace ou de SQL. `Flight::map('notFound')` envoie toute adresse inconnue vers la meme page 404. Un pret d'un autre etudiant repond 404 aussi (pas 403) pour pas dire qu'il existe.
+- **Validation** : toujours cote serveur (le html `required` et le js c'est en plus, pour le confort). Les erreurs sont rangees par champ et affichees sous le champ avec `aria-invalid` / `aria-describedby`, la saisie est gardee. Jeton CSRF sur tout les POST, et un jeton a usage unique par formulaire pour qu'un double clic cree pas deux prets.
+- **Attention** : la branche de Mendrika utilise une autre organisation (`app/views/`, routes dans `public/index.php`, `app/adherents.php` avec d'autres noms de fonctions). Il faudra l'adapter avant de fusionner dans `dev`, sinon conflits sur `public/index.php` et `app/adherents.php`.
 
 ---
 
@@ -159,37 +165,54 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [ ] | … | ETU 1 (prevu) |
+| Connexion avec mot de passe haché | [x] | 07/12/2026 | ETU 2 (version simple pour avancer, a relire par ETU 1) + limite de tentatives, mot de passe oublie et verification d'email (ETU 2) |
+| Déconnexion | [x] | 07/12/2026 | ETU 2 (en POST avec jeton csrf) |
+| Protection des pages selon le rôle | [x] | 07/12/2026 | ETU 2 (`exiger_connexion()`, menu selon le role) |
+| Contrôle des droits sur chaque route | [x] | 07/12/2026 | ETU 2 (`exiger_droit()` + `peut()` dans `app/autorisation.php`, tableau route / role dans `docs/journal.md`) |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+- Connecte comme Hery (etudiant), on ouvre `/emprunts/1` (son pret) -> 200. On change l'adresse en `/emprunts/2` (pret de Lalaina) -> **404**, et la page contient ni le nom de Lalaina ni le titre du livre. On repond 404 et pas 403 expres, pour pas confirmer que le pret existe.
+- Toutes les pages protegees ouvertes sans etre connecte -> redirection vers `/connexion`, puis retour sur la page demandee apres connexion.
+- Chaque role essaie les pages au dessus de son niveau (etudiant sur `/emprunts`, gestionnaire sur `/journal` ou `/livres/2/supprimer`...) -> **403** a chaque fois, meme en tapant l'adresse ou en envoyant le formulaire POST directement.
+- Un champ `role=administrateur` ajoute dans la requete des parametres -> ignore, le role en base change pas.
+- Mauvais mot de passe 5 fois -> connexion refusee meme avec le bon mot de passe pendant 15 minutes pour ce compte depuis cette ip (et 20 essais max par adresse ip tout comptes confondus).
+- Ces tests sont automatiques (`tests/test_01_auth.php`, `tests/test_02_autorisation.php`) et passent tous.
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
+- [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+Pas encore de maquettes dans le depot : on a code directement a partir du plan du site (`docs/plan-du-site.md`). A rajouter (photos des croquis papier ou captures) dans `docs/`.
+
+**Décisions de design prises (couleurs, polices, composants) :**
+
+- **Couleurs** : un bleu fonce `#1d4e89` pour les liens et boutons, fond gris tres clair, texte presque noir. Vert / rouge / orange seulement pour les etats (succes, erreur, retard), et jamais tout seuls : toujours une icone + un mot ecrit ("Succes :", "Erreur :", "En retard").
+- **Police** : celle du systeme (`system-ui`, Segoe UI, Roboto), rien a telecharger, la page s'affiche tout de suite.
+- **Composants communs** (`views/partials/`) : message (flash), etat vide (une phrase + un lien pour la suite), pagination, page de confirmation pour les actions dangereuses (bouton rouge avec le nom de ce qu'on supprime).
+- **Graphiques du tableau de bord** en SVG fait cote serveur, sans librairie js : courbe pour l'evolution dans le temps, barres horizontales pour comparer les categories. Palette bleu `#257de0` / orange `#f47230` verifiee pour le daltonisme, legende + nom au bout de chaque courbe, et un tableau des chiffres sous chaque graphique.
+- **Retour apres action** : boutons desactives avec "Envoi en cours..." pendant l'envoi, indicateur de chargement si la page met plus de 0,4 s, et message "le serveur ne repond pas" + Reessayer si il est coupe.
 
 ---
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
 - [ ] Liste des clients affichée depuis la base
 
-**Adresse du dernier commit : …**
+La liste des adherents (clients) marche sur la branche `feature/adherents-crud` de Mendrika mais elle est pas encore dans `dev` (il faut d'abord l'adapter a l'organisation du code, voir etape 6). On coche apres la fusion.
+
+Historique : une branche par besoin (`besoin-01-...` a `besoin-10-...`), chaque branche = un commit qui dit ce qui a ete fait, fusionnee dans `dev` avec `--no-ff` pour qu'on voit bien les besoins dans `git log --graph`.
+
+**Adresse du dernier commit :** pas encore pousse sur GitHub. Dernier commit de code sur `dev` en local : `0f90719` (fusion du besoin 10). Une fois pousse : https://github.com/arontsoaMendrika/Biblio/commit/0f90719d2da0b62ce8b29eed391f774cb4173a47
 
 ---
 
@@ -199,7 +222,8 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/2026 | (a remplir) | Organisation, depot GitHub, FlightPHP installe, cadrage + choix techniques + droits par role, modele de donnees, `schema.sql` / `seed.sql` / `init.php` (Mendrika). Liste paginee, detail et 404 des adherents sur `feature/adherents-crud` (Mendrika) | Fusionner la branche adherents dans `dev` | Erreur `FOREIGN KEY constraint failed` dans le seed (corrigee), structure du code differente entre nos deux branches |
+| 07/12/2026 | (a remplir) | Mandresy : besoins 1 a 10 (ses parties) chacun sur sa branche : mot de passe oublie + verification d'email + limite de tentatives, droits par route et propriete des prets, menu / fil d'ariane / 404 / plan du site, recherche et filtres, fiche livre avec historique, regles du pret et du retour, suppression avec confirmation + journal, tableau de bord avec graphiques, page parametres, chargement / etats vides / messages. 82 tests automatiques qui passent | Parties de Mendrika : inscription, tri du catalogue, formulaire d'ouvrage, archivage, infos perso et mot de passe, page 500. Maquettes. Revue croisee de chaque besoin | xdebug de WAMP qui plante en ligne de commande (lance avec `php -n`), le code 419 refuse par Flight (on a mis 403) |
 
 ---
 
@@ -207,17 +231,31 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 | Mendrika (ETU004081) : creation du depot et installation de Flight, modele de donnees et base SQLite (`schema.sql`, `seed.sql`, `init.php`, `docs/modele.md`), connexion PDO, liste paginee + detail + 404 des adherents. Pilote des besoins 1, 4, 6, 9 et 10 : reste a faire l'inscription, la connexion "officielle" (relire celle de Mandresy), le tri et la pagination du catalogue, le formulaire d'ouvrage, l'archivage / corbeille, les infos perso et le mot de passe dans Parametres, la gestion centrale des erreurs |
+| Membre 2 | Mandresy (ETU004342) : mot de passe oublie, verification d'email, limite de tentatives (besoin 1) ; controle des droits sur chaque route, propriete des prets, tests de refus d'acces (2) ; menu selon le role, fil d'Ariane, 404, plan du site, test des liens morts (3) ; recherche titre/auteur/ISBN, filtres, etat vide (4) ; fiche livre avec historique et actions selon le role (5) ; regles du pret et du retour, validation, double envoi (6) ; suppression confirmee, desactivation d'adherent, journal des actions (7) ; tableau de bord avec 3 chiffres, periode et graphiques (8) ; preferences, langue, notifications, changement d'email (9) ; chargement, etats vides, messages accessibles (10). Plus les tests automatiques (`tests/`) et le README |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :**
+- Chaque besoin a sa branche et son commit, on voit bien qui a fait quoi dans l'historique.
+- Les droits sont verifies cote serveur sur chaque route, pas juste en cachant les liens, et c'est teste automatiquement pour chaque role.
+- Les chiffres du tableau de bord et la liste des prets utilisent la meme definition de "en retard", donc ils se contredisent pas (verifie avec un gros jeu de 3500 prets).
+- 82 tests qui tournent en 30 secondes avec `php tests/run.php`, ca nous a evite plusieurs regressions quand on touchait au layout.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :**
+- Se coordonner sur l'organisation du code : on a commence chacun de notre cote avec une structure differente (`app/views` + routes dans `index.php` d'un cote, `views/` + `app/routes/` de l'autre). A harmoniser avant la fusion.
+- Certaines parties de Mandresy dependaient de parties pas encore faites par Mendrika (connexion, catalogue) : elles ont ete faites en version simple, a relire.
+- Les petits details qui prennent du temps : un message qui part trop vite, un chargement qui tourne sans fin, une couleur seule pour dire "erreur", les accents dans la recherche (on a ajoute une fonction `sans_accents` a SQLite).
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :**
+- Une route = une methode HTTP + une adresse. GET pour lire (on peut rafraichir, partager l'adresse), POST pour modifier, puis une redirection (303) pour qu'un F5 renvoie pas le formulaire.
+- Les donnees envoyees par le navigateur sont jamais fiables : on revalide tout cote serveur, on ignore les champs pas prevus (ex : `role`), on verifie le jeton CSRF, et on echappe tout a l'affichage avec `e()`.
+- Les codes HTTP ont un sens : 401/403/404/409/410/422/429, et le bon code aide pour les tests.
+- Acces a la base : requetes preparees partout, une seule requete avec des jointures plutot qu'une requete par ligne (on compte les requetes par page avec l'entete `X-Nb-Requetes`), des index quand la liste devient grosse, et des transactions pour qu'un livre soit pas prete deux fois en meme temps.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :**
+- Faut-il garder `vendor/` dans le depot ? Il est dans le `.gitignore` mais il a ete commit au debut.
+- Pour la suppression : on refuse de supprimer un livre qui a un historique de prets (on garde l'historique). Est-ce que l'archivage suffit dans ce cas ou il faut aussi une vraie suppression ?
+- Les mails sont ecrits dans un fichier (`storage/mails.log`) au lieu d'etre envoyes : est-ce acceptable pour le rendu ?

@@ -111,3 +111,11 @@ Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas
 | Adresse qui existe pas | - | Page 404 "Page introuvable" avec liens vers l'accueil et le catalogue |
 
 A rajouter par Mendrika quand ce sera fait : inscription, ajout/modif d'ouvrage, archivage, infos perso et mot de passe, page 500.
+
+## Derniere question du cours (etape 11)
+
+> Quel besoin est le plus souvent oublie ? Quel piege avez-vous deja rencontre dans vos projets ?
+
+**Mandresy :** le besoin que j'oubliais le plus c'est le retour utilisateur (besoin 10). Dans mes anciens projets je faisais le formulaire, la requete, et c'est tout : pas de message apres l'enregistrement, pas de phrase quand la liste est vide, juste un tableau avec les entetes et rien dessous. On croit que c'est un detail mais l'utilisateur sait pas si ca a marche et il reclique. Le piege que j'ai rencontre ici c'est le chargement sans fin : la premiere version de la recherche en direct attendait la reponse du serveur sans limite quand il etait lent, et si il etait coupe on tombait sur la page d'erreur du navigateur. Maintenant il y a un delai maximum puis un message et un bouton Reessayer, pareil pour les changements de page. Un autre piege qu'on a vu venir de justesse : avoir deux facons de calculer "en retard" (dans la liste des prets et dans le tableau de bord) qui donnent pas les meme totaux. La definition est a un seul endroit et un test compare les deux.
+
+**Mendrika :** (a ecrire)
