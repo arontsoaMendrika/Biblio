@@ -5,7 +5,6 @@
 
 $pagesProvisoires = [
     // chemin => [titre, droit necessaire ou null]
-    '/tableau-de-bord' => ['Tableau de bord', 'voir_tableau_de_bord'],
     '/parametres' => ['Parametres', 'connecte'],
 ];
 
