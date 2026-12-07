@@ -1,5 +1,9 @@
 {
     "require": {
         "flightphp/core": "^3.19"
+    },
+    "require-dev": {
+        "tracy/tracy": "^2.12",
+        "flightphp/tracy-extensions": "^0.3.0"
     }
 }
