@@ -17,7 +17,14 @@ INSERT INTO adherents (numero_carte, nom, prenom, email, telephone) VALUES
   ('C0003', 'Randria', 'Fara', 'fara@univ.example', '0340000003');
 
 INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES
-  (1, 3, '2026-12-01', '2026-12-15');
+  (1, 3, '2026-12-01', '2026-12-15'),
+  (2, 1, '2026-11-10', '2026-11-24');
+
+-- historique (Mandresy) : des prets deja rendus, un rendu en retard
+INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue, date_retour_effective) VALUES
+  (2, 3, '2026-10-01', '2026-10-15', '2026-10-14'),
+  (1, 2, '2026-11-02', '2026-11-16', '2026-11-20'),
+  (3, 3, '2026-11-17', '2026-12-01', '2026-11-28');
 
 -- comptes de demo (Mandresy) : mot de passe "Biblio2026!" pour tous, stocke hache (bcrypt)
 -- le dernier compte n'a pas encore verifie son email (pour tester la verification)

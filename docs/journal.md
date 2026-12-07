@@ -21,3 +21,31 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 1 | Mandresy | Verification email : lien 24h qui ouvre une page avec un bouton (POST) pour pas modifier la base sur un GET. Un compte pas verifie peut pas se connecter, un nouveau lien est renvoyer |
 | 07/12/2026 | 1 | Mandresy | Pas de SMTP en local : les mails sont ecrits dans `storage/mails.log`. Session php qui expire apres 2h sans activite, id de session regenere a la connexion |
 | 07/12/2026 | 1 | Mandresy | Tests en scripts php maison (`php tests/run.php`) : ils lancent le serveur integre sur une base de test et envoient des vraies requetes |
+| 07/12/2026 | 2 | les deux | Question du cours : non, masquer un bouton suffit pas, n'importe qui peut taper l'adresse ou envoyer le formulaire avec curl. Chaque route verifie le droit cote serveur, le bouton caché c'est juste du confort |
+| 07/12/2026 | 2 | Mandresy | Droits centralises dans `peut()` (app/autorisation.php), visiteur pas connecte -> redirection vers /connexion puis retour sur la page demandee, connecte sans le droit -> 403 |
+| 07/12/2026 | 2 | Mandresy | Propriete : un etudiant qui change l'id d'un pret dans l'adresse a une 404 (on dit meme pas que le pret existe). Le bibliothecaire voit tout |
+| 07/12/2026 | 2 | Mandresy | Les pages "bientot" du menu verifient deja le droit, sinon on risque d'oublier quand la vraie page arrive |
+<!-- nouvelles lignes au dessus -->
+
+## Tableau route / role autorise (besoin 2)
+
+V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. "propre" = seulement ses propres donnees. Toutes les routes POST demandent aussi le jeton csrf.
+
+| Methode | Route | V | U | G | A | Verifie par |
+|---|---|---|---|---|---|---|
+| GET | `/` | oui | oui | oui | oui | - |
+| GET/POST | `/connexion` | oui | (redirige) | (redirige) | (redirige) | - |
+| POST | `/deconnexion` | - | oui | oui | oui | csrf |
+| GET/POST | `/mot-de-passe-oublie`, `/reinitialiser/{jeton}` | oui | oui | oui | oui | jeton valide |
+| GET/POST | `/verifier-email/{jeton}` | oui | oui | oui | oui | jeton valide |
+| GET | `/livres`, `/livres/{id}` | oui | oui | oui | oui | - |
+| GET | `/mes-emprunts` | non | propre | oui | oui | `exiger_droit('voir_ses_emprunts')` |
+| GET | `/emprunts/{id}` | non | propre | oui | oui | `exiger_connexion()` + test proprietaire |
+| GET | `/emprunts`, `/emprunts/nouveau` | non | non | oui | oui | `exiger_droit('gerer_prets')` |
+| POST | `/emprunts`, `/emprunts/{id}/retour` | non | non | oui | oui | `exiger_droit('gerer_prets')` |
+| GET | `/adherents/{id}` | non | non | oui | oui | `exiger_droit('voir_adherents')` |
+| GET/POST | `/adherents/{id}/desactiver`, `POST /adherents/{id}/reactiver` | non | non | non | oui | `exiger_droit('desactiver_adherent')` |
+| GET/POST | `/livres/{id}/supprimer` | non | non | non | oui | `exiger_droit('supprimer_livre')` |
+| GET | `/tableau-de-bord` | non | non | oui | oui | `exiger_droit('voir_tableau_de_bord')` |
+| GET | `/journal` | non | non | non | oui | `exiger_droit('voir_journal')` |
+| GET/POST | `/parametres`, `/parametres/*` | non | propre | propre | propre | `exiger_connexion()`, on modifie que son propre compte |
