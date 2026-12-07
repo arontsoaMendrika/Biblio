@@ -1,12 +1,12 @@
 <?php
-require __DIR__ . '/../vendor/autoload.php';
+// avec le serveur integre de php (php -S), on laisse passer les fichiers css/js
+if (PHP_SAPI === 'cli-server') {
+    $fichier = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    if (is_file($fichier)) {
+        return false;
+    }
+}
 
-Flight::route('/', function () {
-    echo 'Hello Biblio !';
-});
-
-Flight::route('/livre/@id', function ($id) {
-    echo "Livre numéro $id";
-});
+require __DIR__ . '/../app/bootstrap.php';
 
 Flight::start();
