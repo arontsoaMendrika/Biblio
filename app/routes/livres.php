@@ -32,3 +32,21 @@ function par_page(): int
 {
     return PAR_PAGE_DEFAUT;
 }
+
+// ---------- fiche d'un livre (besoin 5) ----------
+
+Flight::route('GET /livres/@id:[0-9]+', function (string $id) {
+    $livre = livre_par_id((int) $id);
+    if (!$livre) {
+        page_404("Aucun ouvrage ne porte le numero $id. Il a peut-etre ete supprime.");
+    }
+    $u = utilisateur_courant();
+
+    rendre('livres/fiche', [
+        'titre' => $livre['titre'],
+        'ariane' => [['Accueil', '/'], ['Catalogue', chemin_retour_catalogue()], [$livre['titre'], null]],
+        'livre' => $livre,
+        'u' => $u,
+        'historique' => historique_livre((int) $livre['id'], $u),
+    ]);
+});

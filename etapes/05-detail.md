@@ -6,27 +6,27 @@
 
 ## Éléments à réaliser
 
-- [ ] Informations principales d'un ouvrage (titre, auteur, ISBN, catégorie)
-- [ ] Données liées utiles (exemplaires et disponibilité)
-- [ ] Historique pertinent des prêts, sans exposer les données personnelles des étudiants
-- [ ] Actions possibles selon le rôle (emprunter si autorisé, gérer l'ouvrage côté bibliothécaire)
-- [ ] Retour au catalogue en conservant recherche et filtres
+- [x] Informations principales d'un ouvrage (titre, auteur, ISBN, catégorie)
+- [x] Données liées utiles (exemplaires et disponibilité)
+- [x] Historique pertinent des prêts, sans exposer les données personnelles des étudiants
+- [x] Actions possibles selon le rôle (emprunter si autorisé, gérer l'ouvrage côté bibliothécaire)
+- [x] Retour au catalogue en conservant recherche et filtres
 
 ## Pièges à vérifier
 
-- [ ] Identifiant inexistant géré (message ou 404, pas une erreur technique)
-- [ ] Pas de requêtes multiples pour une seule page (problème N+1)
-- [ ] Aucune donnée sensible exposée (hash de mot de passe, champs internes)
-- [ ] Actions visibles seulement si l'utilisateur en a le droit
-- [ ] Adresse de la page partageable (l'id est dans l'adresse)
+- [x] Identifiant inexistant géré (message ou 404, pas une erreur technique)
+- [x] Pas de requêtes multiples pour une seule page (problème N+1)
+- [x] Aucune donnée sensible exposée (hash de mot de passe, champs internes)
+- [x] Actions visibles seulement si l'utilisateur en a le droit
+- [x] Adresse de la page partageable (l'id est dans l'adresse)
 
 ## Critères d'acceptation
 
-- [ ] Ouvrir la fiche d'un ouvrage avec un id inexistant affiche un message clair
-- [ ] Compter les requêtes d'une page de détail : nombre constant, indépendant du nombre de données liées
-- [ ] Copier l'adresse dans un autre onglet ouvre le même détail
-- [ ] Un étudiant ne voit pas les informations personnelles d'autres emprunteurs
-- [ ] Le bouton « Retour au catalogue » conserve les filtres du besoin 4
+- [x] Ouvrir la fiche d'un ouvrage avec un id inexistant affiche un message clair
+- [x] Compter les requêtes d'une page de détail : nombre constant, indépendant du nombre de données liées
+- [x] Copier l'adresse dans un autre onglet ouvre le même détail
+- [x] Un étudiant ne voit pas les informations personnelles d'autres emprunteurs
+- [x] Le bouton « Retour au catalogue » conserve les filtres du besoin 4
 
 ## Répartition
 
@@ -34,3 +34,11 @@
 - **Mendrika** : informations de l'ouvrage, exemplaires et disponibilité, gestion de l'id inexistant
 - **Mandresy** : historique des prêts, actions selon les droits, optimisation des requêtes
 - **Revue croisée** : relire la liste des champs renvoyés par le serveur
+
+## Note de Mandresy
+
+- Fiche : `/livres/{id}`. Une requete pour le livre (auteur, categorie, disponibilite et prochain retour dans la meme requete) + une pour l'historique (10 derniers prets, le total vient de `COUNT(*) OVER ()`). Donc 2 requetes pour un visiteur, 3 si connecte (on relit l'utilisateur). En debug l'entete `X-Nb-Requetes` donne le nombre, le test verifie qu'il bouge pas quand on ajoute 40 prets.
+- Historique : pour un etudiant ou un visiteur on selectionne meme pas les colonnes de l'adherent dans la requete, il voit "Vous" pour son pret et "Un lecteur" pour les autres. Le bibliothecaire voit le nom et la carte avec un lien vers la fiche adherent.
+- Actions : "Enregistrer un pret" pour gestionnaire/admin (grise si plus d'exemplaire), un message pour l'etudiant. La route du pret reverifie le droit de toute facon.
+- Les infos du livre, la dispo et la 404 c'etait la partie de Mendrika, je les ai faites en meme temps parce que l'historique en avait besoin, elle peut relire.
+- En plus : fiche adherent `/adherents/{id}` pour le bibliothecaire (infos + prets).

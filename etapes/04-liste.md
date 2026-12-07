@@ -18,7 +18,7 @@
 - [x] Recherche avec un délai après la frappe (debounce)
 - [ ] Tri appliqué sur toutes les données, pas seulement la page courante
 - [x] Message clair quand la liste est vide
-- [ ] Filtres et page conservés quand on revient d'un détail
+- [x] Filtres et page conservés quand on revient d'un détail
 
 ## Critères d'acceptation
 
@@ -26,7 +26,7 @@
 - [ ] Trier par colonne puis changer de page garde le tri
 - [x] Une recherche par titre, auteur ou ISBN sans résultat affiche un message utile
 - [x] Un filtre « disponibles » ne présente pas les ouvrages dont tous les exemplaires sont empruntés
-- [ ] Après ouverture d'un détail puis retour, les filtres sont toujours là
+- [x] Après ouverture d'un détail puis retour, les filtres sont toujours là
 
 ## Répartition
 
