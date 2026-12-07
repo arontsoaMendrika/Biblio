@@ -27,12 +27,6 @@ Flight::route('GET /livres', function () {
     ]);
 });
 
-// nombre de lignes par page (preference de l'utilisateur au besoin 9)
-function par_page(): int
-{
-    return PAR_PAGE_DEFAUT;
-}
-
 // ---------- fiche d'un livre (besoin 5) ----------
 
 Flight::route('GET /livres/@id:[0-9]+', function (string $id) {

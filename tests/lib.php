@@ -88,7 +88,15 @@ class Reponse
 
     public function contient(string $texte): bool
     {
-        return str_contains(html_entity_decode($this->corps, ENT_QUOTES, 'UTF-8'), $texte);
+        $decode = html_entity_decode($this->corps, ENT_QUOTES, 'UTF-8');
+        return str_contains($decode, $texte) || str_contains($this->texte(), $texte);
+    }
+
+    // le texte visible de la page, sans les balises et avec les espaces regroupes
+    public function texte(): string
+    {
+        $sansBalises = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#s', '', $this->corps));
+        return trim(preg_replace('/\s+/u', ' ', html_entity_decode($sansBalises, ENT_QUOTES, 'UTF-8')));
     }
 
     public function redirigeVers(): ?string

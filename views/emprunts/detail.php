@@ -25,4 +25,12 @@
     </dl>
 </div>
 
+<?php if (peut($u, 'gerer_prets') && $e['statut'] !== 'rendu'): ?>
+    <form method="post" action="<?= e(url('/emprunts/' . $e['id'] . '/retour')) ?>" data-envoi-unique>
+        <?= champ_csrf() ?>
+        <input type="hidden" name="retour" value="/emprunts/<?= e($e['id']) ?>">
+        <button type="submit" class="bouton">Enregistrer le retour du livre</button>
+    </form>
+<?php endif; ?>
+
 <p><a href="<?= e(url(peut($u, 'gerer_prets') ? '/emprunts' : '/mes-emprunts')) ?>">&larr; Retour a la liste</a></p>

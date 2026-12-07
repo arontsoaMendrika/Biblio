@@ -145,3 +145,34 @@ function aujourdhui(): string
 {
     return date('Y-m-d');
 }
+
+// ---- protection contre le double envoi d'un formulaire (besoin 6) ----
+// chaque affichage du formulaire a un jeton unique. Le premier envoi le "consomme" ;
+// un deuxieme envoi avec le meme jeton (double clic, F5 sur la page de resultat)
+// ne recree rien. Les sessions php sont verrouillees pendant une requete donc
+// deux clics en meme temps passent l'un apres l'autre.
+
+function nouveau_jeton_formulaire(): string
+{
+    $jeton = bin2hex(random_bytes(16));
+    $_SESSION['formulaires'][$jeton] = null;
+    // on en garde pas trop
+    if (count($_SESSION['formulaires']) > 30) {
+        $_SESSION['formulaires'] = array_slice($_SESSION['formulaires'], -30, null, true);
+    }
+    return $jeton;
+}
+
+// null = jeton inconnu, false = pas encore utilise, sinon ce qui a ete cree avec
+function etat_jeton_formulaire(string $jeton): mixed
+{
+    if ($jeton === '' || !array_key_exists($jeton, $_SESSION['formulaires'] ?? [])) {
+        return null;
+    }
+    return $_SESSION['formulaires'][$jeton] ?? false;
+}
+
+function consommer_jeton_formulaire(string $jeton, mixed $resultat): void
+{
+    $_SESSION['formulaires'][$jeton] = $resultat;
+}
