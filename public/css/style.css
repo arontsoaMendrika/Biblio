@@ -115,3 +115,8 @@ table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--bord); vertical-align: top; }
 th { background: var(--fond); font-size: .9rem; }
 .vide { color: var(--gris); }
+
+/* ---- erreurs par champ ---- */
+.erreur-champ { color: var(--rouge); font-size: .9rem; margin: .25rem 0 0; font-weight: 600; }
+.erreur-champ::before { content: "\26A0  "; }
+[aria-invalid="true"] { border-color: var(--rouge); border-width: 2px; }

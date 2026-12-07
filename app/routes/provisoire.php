@@ -3,7 +3,6 @@
 // Chaque besoin enleve sa ligne ici quand la vraie page arrive.
 
 $pagesProvisoires = [
-    '/connexion' => 'Connexion',
     '/livres' => 'Catalogue',
     '/mes-emprunts' => 'Mes emprunts',
     '/emprunts' => 'Gestion des prets',

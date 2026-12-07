@@ -12,7 +12,7 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Connexion | `/connexion` | visiteur | Accueil > Connexion |
 | Mot de passe oublie | `/mot-de-passe-oublie` | visiteur | Accueil > Connexion > Mot de passe oublie |
 | Nouveau mot de passe | `/reinitialiser/{jeton}` | lien recu par mail | Accueil > Connexion > Nouveau mot de passe |
-| Verification de l'email | `/verifier-email/{jeton}` | lien recu par mail | (redirige) |
+| Confirmer son email | `/verifier-email/{jeton}` | lien recu par mail | Accueil > Confirmer mon adresse |
 | Catalogue | `/livres?q=&categorie=&dispo=&page=` | tout le monde | Accueil > Catalogue |
 | Fiche d'un livre | `/livres/{id}` | tout le monde | Accueil > Catalogue > Titre |
 | Supprimer un livre (confirmation) | `/livres/{id}/supprimer` | administrateur | Accueil > Catalogue > Titre > Supprimer |
@@ -35,7 +35,7 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Se deconnecter | `POST /deconnexion` | connecte |
 | Demander un lien de reinitialisation | `POST /mot-de-passe-oublie` | visiteur |
 | Changer le mot de passe avec le lien | `POST /reinitialiser/{jeton}` | lien mail |
-| Renvoyer le lien de verification | `POST /verifier-email/renvoyer` | visiteur |
+| Confirmer son email (bouton) | `POST /verifier-email/{jeton}` | lien mail |
 | Enregistrer un pret | `POST /emprunts` | gestionnaire, admin |
 | Enregistrer un retour | `POST /emprunts/{id}/retour` | gestionnaire, admin |
 | Supprimer definitivement un livre | `POST /livres/{id}/supprimer` | administrateur |

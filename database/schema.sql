@@ -35,7 +35,9 @@ CREATE TABLE utilisateurs (
   mot_de_passe TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'utilisateur'
     CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
-  adherent_id INTEGER REFERENCES adherents(id)
+  adherent_id INTEGER REFERENCES adherents(id),
+  -- besoin 1 (Mandresy) : le compte doit confirmer son adresse
+  email_verifie INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1))
 );
 
 CREATE TABLE emprunts (
@@ -45,4 +47,28 @@ CREATE TABLE emprunts (
   date_emprunt TEXT NOT NULL DEFAULT (date('now')),
   date_retour_prevue TEXT NOT NULL,
   date_retour_effective TEXT
+);
+
+-- besoin 1 (Mandresy) : limite de tentatives de connexion
+-- une ligne par echec, on compte les echecs des 15 dernieres minutes
+CREATE TABLE tentatives_connexion (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  tente_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX idx_tentatives_email ON tentatives_connexion (email, tente_le);
+CREATE INDEX idx_tentatives_ip ON tentatives_connexion (ip, tente_le);
+
+-- besoin 1 (Mandresy) : jetons envoyes par mail (mot de passe oublie, verification d'email)
+-- on stocke seulement le hash sha256 du jeton, jamais le jeton lui meme
+CREATE TABLE jetons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('reinitialisation', 'verification_email')),
+  hash_jeton TEXT NOT NULL UNIQUE,
+  nouvel_email TEXT,
+  cree_le TEXT NOT NULL DEFAULT (datetime('now')),
+  expire_le TEXT NOT NULL,
+  utilise_le TEXT
 );
