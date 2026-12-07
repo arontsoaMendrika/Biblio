@@ -26,6 +26,7 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Journal des actions | `/journal` | administrateur | Accueil > Journal |
 | Parametres | `/parametres` | tout utilisateur connecte | Accueil > Parametres |
 | Page 404 | toute adresse inconnue | tout le monde | Accueil > Page introuvable |
+| (technique) verification du serveur | `/ping` | utilise par l'indicateur de chargement, repond 204 sans contenu | - |
 
 ## Actions (POST, jamais de GET qui modifie la base)
 

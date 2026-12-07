@@ -9,6 +9,11 @@
 | Session ou jeton | session PHP (cookie httponly, samesite=Lax), expiration apres 2h d'inactivite | application avec des pages serveur, pas besoin de JWT. Les jetons de mot de passe oublie et de verification email sont stocker haches (sha256) avec une date d'expiration |
 | Outil de test | petits scripts PHP maison (`php tests/run.php`) qui lancent le serveur integre et envoient de vraies requetes HTTP avec curl | pas besoin d'installer PHPUnit, et on teste vraiment les routes (codes 403, 404...) |
 | Hébergement local (comment lancer) | `php database/init.php` puis `php -S localhost:8000 -t public public/index.php` (ou WAMP en pointant sur `public/`, il y a un `.htaccess`) | marche chez nous deux de la meme facon |
+| Front (html, css, js) | HTML rendu par le serveur, un seul `public/css/style.css` et un seul `public/js/app.js` en js simple, sans librairie | tout marche meme sans js (le js ajoute la recherche en direct, la validation avant envoi, l'indicateur de chargement) |
+| Recherche dans le catalogue | `LIKE` sur titre, auteur et ISBN avec une fonction `sans_accents()` ajoutee a SQLite depuis PHP | "eleve" trouve aussi les titres ecrits avec des accents, pas besoin d'un moteur de recherche |
+| Graphiques du tableau de bord | SVG fabrique en PHP (`app/graphiques.php`) | pas de librairie js a charger, le graphique s'affiche meme sans js et on met un tableau des chiffres en dessous |
+| Mails | ecrits dans `storage/mails.log` au lieu d'etre envoyes | pas de serveur mail en local, on recupere les liens dans le fichier (pareil dans les tests) |
+| Taches planifiees | `php scripts/rappels.php` une fois par jour | rappels avant la date de retour et alerte de retard sans cron dans l'appli |
 
 ## Variables de configuration (jamais de valeurs dans le dépôt)
 
