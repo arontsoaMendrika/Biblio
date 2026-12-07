@@ -8,6 +8,8 @@ require_once __DIR__ . '/navigation.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/jetons.php';
 require_once __DIR__ . '/tentatives.php';
+require_once __DIR__ . '/autorisation.php';
+require_once __DIR__ . '/emprunts.php';
 
 date_default_timezone_set('Indian/Antananarivo');
 
