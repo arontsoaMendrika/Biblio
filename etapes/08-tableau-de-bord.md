@@ -6,8 +6,8 @@
 
 ## Éléments à réaliser
 
-- [x] Indicateurs clés
-- [x] Graphiques adaptés à l'évolution des prêts et des retards
+- [ ] Indicateurs clés (affichage pret, les chiffres viennent des requetes de Mendrika)
+- [ ] Graphiques adaptés à l'évolution des prêts et des retards (graphiques prets, il manque les donnees : `evolution()` et `prets_par_categorie()` de Mendrika)
 - [x] Période choisie
 - [x] Alertes sur les prêts en retard et les ouvrages indisponibles
 - [x] Raccourcis vers la gestion des prêts et du catalogue
@@ -18,18 +18,18 @@ Indicateurs proposés à valider ensemble : nombre d'ouvrages actifs, prêts en 
 
 - [x] Peu d'indicateurs (5 maximum)
 - [x] Chaque chiffre porte une date et une source
-- [x] Pas de calculs lourds à chaque ouverture (calcul en base ou mise en cache)
+- [ ] Pas de calculs lourds à chaque ouverture (calcul en base ou mise en cache) (requetes de Mendrika)
 - [x] Type de graphique adapté aux données (évolution = courbe, comparaison = barres)
-- [x] Les totaux sont identiques à ceux des listes
+- [ ] Les totaux sont identiques à ceux des listes (requetes de Mendrika, le test est en attente)
 
 ## Critères d'acceptation
 
-- [x] Les trois chiffres prioritaires sont visibles sans défiler
-- [x] Les chiffres distinguent les prêts en cours des prêts en retard et indiquent leur période de calcul
-- [x] Changer la période met à jour tous les chiffres
-- [x] Un total du tableau de bord est égal au total obtenu dans la liste avec le même filtre
-- [x] Le tableau de bord s'ouvre en moins de 2 secondes avec le jeu de test du besoin 4
-- [x] Chaque raccourci mène vers l'écran concerné
+- [ ] Les trois chiffres prioritaires sont visibles sans défiler (verifie avec des faux chiffres, a refaire avec les vrais)
+- [ ] Les chiffres distinguent les prêts en cours des prêts en retard et indiquent leur période de calcul (pareil)
+- [ ] Changer la période met à jour tous les chiffres (le selecteur marche, les chiffres attendent les requetes)
+- [ ] Un total du tableau de bord est égal au total obtenu dans la liste avec le même filtre (Mendrika)
+- [ ] Le tableau de bord s'ouvre en moins de 2 secondes avec le jeu de test du besoin 4 (a refaire quand les requetes seront la)
+- [ ] Chaque raccourci mène vers l'écran concerné (oui sauf le catalogue, pas encore fait)
 
 ## Répartition
 
@@ -42,7 +42,7 @@ Indicateurs proposés à valider ensemble : nombre d'ouvrages actifs, prêts en 
 
 - Les 3 chiffres choisis (voir cadrage) : prets en cours dans les temps, prets en retard, ouvrages au catalogue (avec le nombre d'indisponibles). En plus, 2 chiffres sur la periode : nouveaux prets et retours (dont rendus en retard). 5 en tout, pas plus.
 - Periode : 7 jours, 30 jours, 3 mois, 12 mois ou deux dates. Les chiffres "au ..." sont calcules a la date de fin de la periode, ceux "sur la periode" entre les deux dates. Chaque chiffre affiche sa date et sa table source.
-- Tout est calculer en SQL avec des agregats (`app/stats.php`), 7 requetes pour la page. Avec le gros jeu (1000 livres, ~3500 prets) la page met environ 10 ms cote serveur, donc pas eu besoin de cache.
-- Memes definitions que la liste des prets (en cours = pas rendu et date prevue pas depassee, retard = pas rendu et date depassee), et le test compare les totaux avec la liste et le catalogue, avec et sans le gros jeu.
+- Les requetes d'agregation sont a Mendrika. La page les appelle des qu'elles existent (`indicateurs()`, `evolution()`, `prets_par_categorie()`, formes attendues en haut de `app/stats.php`), en attendant elle affiche un message, le selecteur de periode, les alertes et les raccourcis. L'affichage des tuiles et des graphiques est teste avec des fausses fonctions qui ont la bonne forme.
+- Les requetes de Mendrika devront garder les memes definitions que la liste des prets (en cours = pas rendu et date prevue pas depassee, retard = pas rendu et date depassee, voir `SQL_STATUT_EMPRUNT`). Le test qui compare les totaux avec la liste est en « attente » jusque la.
 - Graphiques en SVG faits en php (`app/graphiques.php`) : une courbe pour l'evolution (prets et retards), des barres pour comparer les categories. Couleurs verifiees pour les daltoniens (bleu / orange), legende + valeur au bout des courbes, info-bulle au survol et tableau des donnees sous chaque graphique.
-- Les requetes d'agregation c'etait a Mendrika, je les ai faites avec le reste, a relire.
+- J'avais fait les requetes d'agregation avec le reste, elles sont enlevees depuis le 08/12 (partie de Mendrika).

@@ -10,24 +10,24 @@ Les comptes servent aux étudiants et aux bibliothécaires. Le rôle est attribu
 ## Éléments à réaliser
 
 - [ ] Inscription
-- [x] Connexion et déconnexion
+- [ ] Connexion et déconnexion (Mendrika, a faire)
 - [x] Mot de passe oublié
-- [x] Session ou jeton (JWT)
+- [ ] Session ou jeton (JWT) (Mendrika : la session est ouverte au demarrage, reste a la remplir a la connexion et l'expiration)
 - [x] Vérification de l'adresse e-mail
 
 ## Pièges à vérifier
 
 - [x] Mot de passe jamais en clair en base (haché avec un algorithme adapté)
 - [x] Jeton avec une date d'expiration
-- [x] Message d'erreur de connexion non trop précis (pas de « e-mail inconnu »)
-- [x] Limite de tentatives de connexion
+- [ ] Message d'erreur de connexion non trop précis (pas de « e-mail inconnu ») (dans la connexion de Mendrika)
+- [x] Limite de tentatives de connexion (fonctions de Mandresy, a appeler dans la connexion de Mendrika)
 - [ ] Secret JWT lu depuis la configuration, jamais écrit dans le code (pas de JWT chez nous, on utilise la session php, donc pas de secret a stocker)
 
 ## Critères d'acceptation
 
 - [ ] Un nouvel utilisateur peut s'inscrire, se connecter, se déconnecter
-- [x] Un mauvais mot de passe et un e-mail inexistant donnent le même message
-- [x] Après la limite de tentatives, la connexion est temporairement refusée
+- [ ] Un mauvais mot de passe et un e-mail inexistant donnent le même message (a verifier sur la connexion de Mendrika)
+- [ ] Après la limite de tentatives, la connexion est temporairement refusée (les fonctions sont testees, la page de connexion est a Mendrika)
 - [x] Un jeton expiré est refusé
 - [x] Ouvrir la base : aucun mot de passe lisible
 
@@ -47,5 +47,6 @@ Les comptes servent aux étudiants et aux bibliothécaires. Le rôle est attribu
 ## Note de Mandresy
 
 - Fait par moi : mot de passe oublie (lien valable 1h, une seule fois), verification de l'email (lien 24h, bouton de confirmation), limite de tentatives (5 echecs en 15 min par email+ip, 20 par ip), tests dans `tests/test_01_auth.php`.
-- J'ai du faire une connexion / deconnexion simple pour brancher la limite de tentatives et tester le reste. Mendrika garde l'inscription : a la fin de l'inscription il suffit d'appeler `envoyer_verification_email($utilisateur)` (dans `app/jetons.php`).
+- J'avais fait une connexion / deconnexion simple pour brancher la limite de tentatives. Elle est enlevee depuis le 08/12 : la connexion, la deconnexion et l'inscription sont a Mendrika. Ce que sa page doit appeler est ecrit en haut de `app/routes/auth.php` (`minutes_blocage()`, `noter_echec()`, `effacer_echecs()`, `envoyer_verification_email()`), et a la fin de l'inscription il suffit d'appeler `envoyer_verification_email($utilisateur)` (dans `app/jetons.php`).
+- Les tests de la limite de tentatives appellent ces fonctions directement. Les 2 tests qui passent par la page de connexion sont en « attente ».
 - Comptes de demo (mot de passe `Biblio2026!`) : admin@biblio.example, gestion@biblio.example, hery@univ.example, lalaina@univ.example, fanja@univ.example (pas encore verifie, c'etait fara avant la fusion avec le seed de Mendrika).

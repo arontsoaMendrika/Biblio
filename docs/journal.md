@@ -63,6 +63,10 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 08/12/2026 | integration | Mandresy | Seed : on garde les donnees de Mendrika (25 livres, 15 adherents, 13 prets) et on rajoute les comptes de demo. Le compte pas verifie devient `fanja@univ.example` (adherent 3). Les tests ont ete adaptes a ces donnees |
 | 08/12/2026 | integration | Mandresy | Tracy (require-dev) charge seulement si il est installe, et pas pendant les tests (`BIBLIO_TESTS=1`) car la barre change le html a chaque requete |
 | 08/12/2026 | integration | a voir ensemble | Deux facons de verifier le csrf restent : `csrfOk()` de Mendrika (champ `csrf`, jeton a usage unique) et `verifier_csrf()` de Mandresy (champ `_csrf`, jeton de session). Meme jeton en session donc ca marche, mais ce serait mieux d'en garder une seule |
+| 08/12/2026 | 1, 3, 4, 5, 8, 10 | Mandresy | On enleve les taches de Mendrika que Mandresy avait codees en version simple pour pouvoir avancer : connexion / deconnexion (et l'expiration de session), liste paginee du catalogue, infos et dispo de la fiche livre, page d'accueil, page 404, requetes d'agregation du tableau de bord, composant des messages. C'est Mendrika qui s'en occupe. On remet ce qu'il avait deja : son accueil (`/` renvoie vers `/adherents`), sa 404 (`introuvable()`) et son `partials/flash.php` |
+| 08/12/2026 | 1, 4, 5, 8 | Mandresy | Ce qui est a Mandresy dans ces pages reste, sous forme de fonctions et de morceaux de vue que les pages de Mendrika appellent. Connexion : `minutes_blocage()`, `noter_echec()`, `effacer_echecs()`, `envoyer_verification_email()` (mode d'emploi en haut de `app/routes/auth.php`). Catalogue : `filtres_catalogue()`, `conditions_catalogue()`, `memoriser_filtres_catalogue()`, vues `livres/_filtres` et `livres/_vide`. Fiche : `historique_livre()`, vues `livres/_actions` et `livres/_historique`. Tableau de bord : la page appelle `indicateurs()`, `evolution()` et `prets_par_categorie()` des qu'elles existent (formes attendues en haut de `app/stats.php`), en attendant elle affiche un message, les alertes et les raccourcis |
+| 08/12/2026 | 1 a 10 | Mandresy | Tests : sans page de connexion, les tests ouvrent la session directement (fichier de session + cookie, ce que la connexion de Mendrika mettra dans `$_SESSION['utilisateur_id']`). Les morceaux de Mandresy utilises par les pages pas encore faites sont testes en les appelant directement (`executer_app()` dans `tests/run.php`). Les 7 tests qui ont vraiment besoin des pages de Mendrika sont marques « attente » au lieu d'etre comptes ok : 82 ok, 0 echec, 7 en attente |
+| 08/12/2026 | 3, 10 | a voir avec Mendrika | En remettant ses pages on a vu 3 choses : sa 404 repond avec le code 200 (`introuvable()` affiche la page mais la reponse part avant le `status(404)`, un `Flight::halt(404, ...)` regle ca ; les pages de Mandresy passent par `page_introuvable()` qui renvoie bien 404), son accueil renvoie tout le monde vers `/adherents` donc un etudiant a un 403 en cliquant sur Accueil, et `partials/flash.php` affiche les messages de type `info` (utilises par Mandresy, ex « Connectez-vous pour acceder a cette page. ») avec le mot « Erreur » |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
@@ -71,12 +75,12 @@ V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. 
 
 | Methode | Route | V | U | G | A | Verifie par |
 |---|---|---|---|---|---|---|
-| GET | `/` | oui | oui | oui | oui | - |
-| GET/POST | `/connexion` | oui | (redirige) | (redirige) | (redirige) | - |
-| POST | `/deconnexion` | - | oui | oui | oui | csrf |
+| GET | `/` (Mendrika) | oui | oui | oui | oui | - (renvoie vers `/adherents` pour l'instant) |
+| GET/POST | `/connexion` (Mendrika, a faire) | oui | (redirige) | (redirige) | (redirige) | - |
+| POST | `/deconnexion` (Mendrika, a faire) | - | oui | oui | oui | csrf |
 | GET/POST | `/mot-de-passe-oublie`, `/reinitialiser/{jeton}` | oui | oui | oui | oui | jeton valide |
 | GET/POST | `/verifier-email/{jeton}` | oui | oui | oui | oui | jeton valide |
-| GET | `/livres`, `/livres/{id}` | oui | oui | oui | oui | - |
+| GET | `/livres`, `/livres/{id}` (Mendrika, a faire) | oui | oui | oui | oui | - |
 | GET | `/mes-emprunts` | non | propre | oui | oui | `exiger_droit('voir_ses_emprunts')` |
 | GET | `/emprunts/{id}` | non | propre | oui | oui | `exiger_connexion()` + test proprietaire |
 | GET | `/emprunts`, `/emprunts/nouveau` | non | non | oui | oui | `exiger_droit('gerer_prets')` |
@@ -91,19 +95,18 @@ V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. 
 
 ## Tableau action / retour affiche (besoin 10)
 
-Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas. Les messages ont tous une icone + un mot ("Succes :", "Erreur :", "Information :"), pas que la couleur.
+Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas. Les messages passent par le composant de Mendrika (`partials/flash.php`) qui ecrit un mot ("Succès :", "Erreur :") et pas que la couleur. Les lignes (Mendrika) sont a remplir par lui quand ses pages seront faites.
 
 | Action | Si ca marche | Si ca marche pas |
 |---|---|---|
-| Se connecter | Redirection vers la page demandee + "Vous etes connecte." | Message sous le formulaire "Email ou mot de passe incorrect." (401), email garde dans le champ. Trop d'essais : "Trop de tentatives de connexion. Reessayez dans N minutes." (429). Compte pas verifie : nouveau lien envoye (403) |
-| Se deconnecter | Accueil + "Vous etes deconnecte. A bientot !" | - |
-| Session expiree (2h) | - | Page connexion + "Votre session a expire, reconnectez-vous." |
+| Se connecter (Mendrika) | Redirection vers la page demandee (`$_SESSION['apres_connexion']`) | Trop d'essais : `minutes_blocage()` de Mandresy donne le nombre de minutes a afficher (429). Compte pas verifie : `envoyer_verification_email()` renvoie un lien |
+| Se deconnecter (Mendrika) | a remplir par Mendrika | - |
 | Page protegee sans etre connecte | - | Page connexion + "Connectez-vous pour acceder a cette page.", puis retour sur la page voulue |
 | Page interdite pour le role | - | Page "Acces refuse" (403) avec lien vers l'accueil |
 | Mot de passe oublie | Meme message dans tous les cas "Si un compte existe avec l'adresse..." | Champ vide ou mal ecrit : erreur sous le champ (422) |
 | Nouveau mot de passe | Page connexion + "Votre mot de passe a ete change." | Lien expire ou deja utilise : page "Lien expire" (410). Mot de passe trop court / pas identique : erreur sous le champ |
 | Confirmer son email | "Merci, votre adresse email est confirmee." | Lien expire : page "Lien expire" (410) |
-| Rechercher / filtrer le catalogue | Resultats mis a jour sans recharger + "N ouvrages trouves" | Aucun resultat : etat vide avec des liens (enlever le filtre dispo, toutes les categories, tout le catalogue). Serveur lent (> 8 s) ou coupe : "Erreur : le serveur met trop de temps a repondre." + Reessayer |
+| Rechercher / filtrer le catalogue (page de Mendrika) | Resultats mis a jour (sans recharger si sa page gere `?partiel=1`) | Aucun resultat : etat vide `livres/_vide` avec des liens (enlever le filtre dispo, toutes les categories, tout le catalogue). Serveur lent (> 8 s) ou coupe : "Erreur : le serveur met trop de temps a repondre." + Reessayer |
 | Enregistrer un pret | Page du pret cree + "Pret enregistre : « titre » pour Prenom Nom, a rendre le ..." | Erreurs sous chaque champ (livre pas dispo, adherent desactive, 3 prets deja, date...). Double clic : "Ce pret a deja ete enregistre." Formulaire perime : "Le formulaire a expire..." (409) |
 | Enregistrer un retour | Retour sur la page d'avant + "Retour enregistre pour « titre », dans les temps." ou "avec N jours de retard." | Deja rendu : "Ce livre a deja ete rendu le ..., rien n'a ete change." |
 | Supprimer un livre | Catalogue + "Le livre « titre » a ete supprime definitivement." + ligne dans le journal | Refus avec la raison (pret en cours, historique a garder) |
@@ -117,7 +120,7 @@ Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas
 | Envoyer un formulaire (tous) | Bouton desactive + "Envoi en cours..." | Formulaire CSRF perime : page "Formulaire expire" (403) |
 | Cliquer quand le serveur est coupe | - | Indicateur de chargement puis "Le serveur ne repond pas" + Reessayer / Annuler, la page reste utilisable |
 | Perdre le reseau | - | Bandeau "Vous etes hors ligne" en haut, il part quand le reseau revient |
-| Adresse qui existe pas | - | Page 404 "Page introuvable" avec liens vers l'accueil et le catalogue |
+| Adresse qui existe pas (Mendrika) | - | Page 404 "Page introuvable" de Mendrika (code 200 pour l'instant, voir le journal) |
 
 A rajouter par Mendrika quand ce sera fait : inscription, ajout/modif d'ouvrage, archivage, infos perso et mot de passe, page 500.
 
@@ -125,6 +128,6 @@ A rajouter par Mendrika quand ce sera fait : inscription, ajout/modif d'ouvrage,
 
 > Quel besoin est le plus souvent oublie ? Quel piege avez-vous deja rencontre dans vos projets ?
 
-**Mandresy :** le besoin que j'oubliais le plus c'est le retour utilisateur (besoin 10). Dans mes anciens projets je faisais le formulaire, la requete, et c'est tout : pas de message apres l'enregistrement, pas de phrase quand la liste est vide, juste un tableau avec les entetes et rien dessous. On croit que c'est un detail mais l'utilisateur sait pas si ca a marche et il reclique. Le piege que j'ai rencontre ici c'est le chargement sans fin : la premiere version de la recherche en direct attendait la reponse du serveur sans limite quand il etait lent, et si il etait coupe on tombait sur la page d'erreur du navigateur. Maintenant il y a un delai maximum puis un message et un bouton Reessayer, pareil pour les changements de page. Un autre piege qu'on a vu venir de justesse : avoir deux facons de calculer "en retard" (dans la liste des prets et dans le tableau de bord) qui donnent pas les meme totaux. La definition est a un seul endroit et un test compare les deux.
+**Mandresy :** le besoin que j'oubliais le plus c'est le retour utilisateur (besoin 10). Dans mes anciens projets je faisais le formulaire, la requete, et c'est tout : pas de message apres l'enregistrement, pas de phrase quand la liste est vide, juste un tableau avec les entetes et rien dessous. On croit que c'est un detail mais l'utilisateur sait pas si ca a marche et il reclique. Le piege que j'ai rencontre ici c'est le chargement sans fin : la premiere version de la recherche en direct attendait la reponse du serveur sans limite quand il etait lent, et si il etait coupe on tombait sur la page d'erreur du navigateur. Maintenant il y a un delai maximum puis un message et un bouton Reessayer, pareil pour les changements de page. Un autre piege qu'on a vu venir de justesse : avoir deux facons de calculer "en retard" (dans la liste des prets et dans le tableau de bord) qui donnent pas les meme totaux. La definition est a un seul endroit (`SQL_STATUT_EMPRUNT`) et un test comparera les deux quand les requetes du tableau de bord de Mendrika seront la (il est en « attente » pour l'instant).
 
 **Mendrika :** (a ecrire)
