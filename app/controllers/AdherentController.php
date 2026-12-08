@@ -2,6 +2,7 @@
 namespace app\controllers;
 
 use app\models\AdherentModel;
+use app\utils\Validation;
 use Flight;
 
 class AdherentController extends BaseController{
@@ -46,8 +47,117 @@ class AdherentController extends BaseController{
             return;
         }
 
-        $this->afficher('adherents/detail', ['adherent' => $adherent], 'Détail adhérent');
+        $this->afficher('adherents/detail',
+         ['adherent' => $adherent,
+         'emprunts' => $this->model->historiqueEmprunts((int) $id),],
+          'Détail adhérent');
     }
 
+    public function nouveau(): void
+    {
+        $this->afficher('adherents/formulaire', [
+            'donnees' => [], 'erreurs' => [],
+            'action' => '/adherents', 'titreForm' => 'Nouvel adhérent',
+            'retour' => '/adherents',
+        ], 'Nouvel adhérent');
+    }
 
+    public function creer(): void
+    {
+        if (!$this->csrfOk()) {
+            return;
+        }
+        $d = $this->donneesPost();
+        $erreurs = Validation::adherent($d, $this->model);
+
+        if ($erreurs !== []) {
+            Flight::response()->status(422);
+            $this->afficher('adherents/formulaire', [
+                'donnees' => $d, 'erreurs' => $erreurs,
+                'action' => '/adherents', 'titreForm' => 'Nouvel adhérent',
+                'retour' => '/adherents',
+            ], 'Nouvel adhérent');
+            return;
+        }
+
+        $id = $this->model->creer($d);
+        flash('succes', 'Adhérent créé avec succès.');
+        Flight::redirect('/adherents/' . $id);
+    }
+
+    public function editer(string $id): void
+    {
+        $adherent = $this->model->trouverActif((int) $id);
+        if ($adherent === null) {
+            $this->introuvable();
+            return;
+        }
+        $this->afficher('adherents/formulaire', [
+            'donnees' => $adherent, 'erreurs' => [],
+            'action' => '/adherents/' . (int) $id . '/modifier',
+            'titreForm' => 'Modifier ' . $adherent['prenom'] . ' ' . $adherent['nom'],
+            'retour' => '/adherents/' . (int) $id,
+        ], 'Modifier un adhérent');
+    }
+
+    public function modifier(string $id): void
+    {
+        $adherent = $this->model->trouverActif((int) $id);
+        if ($adherent === null) {
+            $this->introuvable();
+            return;
+        }
+        if (!$this->csrfOk()) {
+            return;
+        }
+        $d = $this->donneesPost();
+        $erreurs = Validation::adherent($d, $this->model, (int) $id);
+
+        if ($erreurs !== []) {
+            Flight::response()->status(422);
+            $this->afficher('adherents/formulaire', [
+                'donnees' => $d, 'erreurs' => $erreurs,
+                'action' => '/adherents/' . (int) $id . '/modifier',
+                'titreForm' => 'Modifier ' . $adherent['prenom'] . ' ' . $adherent['nom'],
+                'retour' => '/adherents/' . (int) $id,
+            ], 'Modifier un adhérent');
+            return;
+        }
+
+        $this->model->modifier((int) $id, $d);
+        flash('succes', 'Adhérent modifié avec succès.');
+        Flight::redirect('/adherents/' . (int) $id);
+    }
+
+    public function confirmerSuppression(string $id): void
+    {
+        $adherent = $this->model->trouverActif((int) $id);
+        if ($adherent === null) {
+            $this->introuvable();
+            return;
+        }
+       $this->afficher('adherents/supprimer', 
+       ['adherent' => $adherent, 'enCours' => $this->model->compterEmpruntsEnCours((int) $id)], 
+       'Supprimer un adhérent');
+    }
+
+    public function supprimer(string $id): void
+    {
+        $adherent = $this->model->trouverActif((int) $id);
+        if ($adherent === null) {
+            $this->introuvable();
+            return;
+        }
+        if (!$this->csrfOk()) {
+            return;
+        }
+        if ($this->model->compterEmpruntsEnCours((int) $id) > 0) {
+            flash('erreur', 'Suppression impossible : cet adhérent a encore des livres à rendre.');
+            Flight::redirect('/adherents/' . (int) $id);
+            return;
+        }
+        $this->model->desactiver((int) $id);
+        flash('succes', 'Adhérent supprimé. Son historique d\'emprunts est conservé.');
+        Flight::redirect('/adherents');
+    }
 }

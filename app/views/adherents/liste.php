@@ -1,7 +1,8 @@
 <h1>Adhérents (<?= (int) $total ?>)</h1>
+<p><a class="btn btn-principal" href="/adherents/nouveau">+ Nouvel adhérent</a></p>
 
 <?php if (empty($adherents)): ?>
-  <p class="vide">Aucun adhérent pour le moment.</p>
+  <p class="vide">Aucun adhérent pour le moment</p>
 <?php else: ?>
   <table>
     <thead>
@@ -14,7 +15,11 @@
           <td><?= e($a['nom']) ?></td>
           <td><?= e($a['prenom']) ?></td>
           <td><?= e($a['email']) ?></td>
-          <td><a href="/adherents/<?= (int) $a['id'] ?>">Détail</a></td>
+          <td class="actions-ligne">
+            <a href="/adherents/<?= (int) $a['id'] ?>">Détail</a>
+            <a href="/adherents/<?= (int) $a['id'] ?>/modifier">Modifier</a>
+            <a href="/adherents/<?= (int) $a['id'] ?>/supprimer">Supprimer</a>
+          </td>
         </tr>
       <?php endforeach; ?>
     </tbody>
