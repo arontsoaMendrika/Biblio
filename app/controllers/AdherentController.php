@@ -4,7 +4,7 @@ namespace app\controllers;
 use app\models\AdherentModel;
 use Flight;
 
-class AdherentController{
+class AdherentController extends BaseController{
     private AdherentModel $model;
 
     public function __construct(AdherentModel $model)
@@ -42,7 +42,7 @@ class AdherentController{
     {
         $adherent = $this->model->trouverActif((int) $id);
         if ($adherent === null) {
-            Flight::notFound();
+            $this->introuvable();
             return;
         }
 

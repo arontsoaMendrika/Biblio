@@ -16,8 +16,7 @@ $controller = new AdherentController(
 );
 
 Flight::map('notFound', function () use ($controller) {
-    http_response_code(404);
-    $controller->afficher('erreurs/404', [], 'Page introuvable');
+    $controller->introuvable();
 });
 
 $router->group('', function(Router $router) use ($controller) {
