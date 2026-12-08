@@ -57,6 +57,12 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 07/12/2026 | 10 | Mandresy | Un seul composant pour les etats vides, utilise par toutes les listes, avec une phrase + un lien pour la suite |
 | 07/12/2026 | 3 | Mandresy | Test automatique qui suit tout les liens du site pour chaque role (`tests/test_03_liens.php`), plus simple que de cliquer partout a chaque changement |
 | 08/12/2026 | 0 | Mandresy | Branches renommees en `feature/...` pour faire comme Mendrika (`feature/adherents-crud`, `feature/schema-bdd`...) et messages de commit reecrits au meme format ("Ajout de ...", "Modification de ..."). Avant c'etait `besoin-0X-...` et `besoin-0X : ...` |
+| 08/12/2026 | integration | Mandresy | Fusion avec le `dev` de Mendrika (squelette Flight + crud adherents). On garde son demarrage (`app/config/bootstrap.php`) comme point d'entree et il charge le code de Mandresy (`app/bootstrap.php` + `app/routes/`). Pas de reecriture en controllers de tout le code : ca marche, c'est teste, et on peut migrer partie par partie plus tard |
+| 08/12/2026 | integration | Mandresy | Adherents : on garde les pages de Mendrika (liste, fiche, ajout, modif, suppression logique). Les pages de Mandresy qui faisaient la meme chose (fiche, desactiver/reactiver) sont enlevees. Mandresy a juste ajoute dans le controller les droits (gestionnaire, admin pour supprimer) et la ligne de journal |
+| 08/12/2026 | integration | Mandresy | Une seule connexion SQLite : `Flight::db()` renvoie `db()` de `app/db.php` (compte les requetes, prend `BIBLIO_DB` pour les tests, sinon le chemin de `config.php`). Une seule session, un seul layout dans `app/views/layout.php` (le script a le nonce de la politique CSP de Mendrika) |
+| 08/12/2026 | integration | Mandresy | Seed : on garde les donnees de Mendrika (25 livres, 15 adherents, 13 prets) et on rajoute les comptes de demo. Le compte pas verifie devient `fanja@univ.example` (adherent 3). Les tests ont ete adaptes a ces donnees |
+| 08/12/2026 | integration | Mandresy | Tracy (require-dev) charge seulement si il est installe, et pas pendant les tests (`BIBLIO_TESTS=1`) car la barre change le html a chaque requete |
+| 08/12/2026 | integration | a voir ensemble | Deux facons de verifier le csrf restent : `csrfOk()` de Mendrika (champ `csrf`, jeton a usage unique) et `verifier_csrf()` de Mandresy (champ `_csrf`, jeton de session). Meme jeton en session donc ca marche, mais ce serait mieux d'en garder une seule |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
@@ -75,8 +81,9 @@ V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. 
 | GET | `/emprunts/{id}` | non | propre | oui | oui | `exiger_connexion()` + test proprietaire |
 | GET | `/emprunts`, `/emprunts/nouveau` | non | non | oui | oui | `exiger_droit('gerer_prets')` |
 | POST | `/emprunts`, `/emprunts/{id}/retour` | non | non | oui | oui | `exiger_droit('gerer_prets')` |
-| GET | `/adherents/{id}` | non | non | oui | oui | `exiger_droit('voir_adherents')` |
-| GET/POST | `/adherents/{id}/desactiver`, `POST /adherents/{id}/reactiver` | non | non | non | oui | `exiger_droit('desactiver_adherent')` |
+| GET | `/adherents`, `/adherents/{id}` (Mendrika) | non | non | oui | oui | `exiger_droit('voir_adherents')` dans `AdherentController` |
+| GET/POST | `/adherents/nouveau`, `POST /adherents`, `/adherents/{id}/modifier` (Mendrika) | non | non | oui | oui | `exiger_droit('gerer_adherents')` |
+| GET/POST | `/adherents/{id}/supprimer` (Mendrika) | non | non | non | oui | `exiger_droit('desactiver_adherent')` + bouton cache pour les autres |
 | GET/POST | `/livres/{id}/supprimer` | non | non | non | oui | `exiger_droit('supprimer_livre')` |
 | GET | `/tableau-de-bord` | non | non | oui | oui | `exiger_droit('voir_tableau_de_bord')` |
 | GET | `/journal` | non | non | non | oui | `exiger_droit('voir_journal')` |
@@ -100,8 +107,9 @@ Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas
 | Enregistrer un pret | Page du pret cree + "Pret enregistre : « titre » pour Prenom Nom, a rendre le ..." | Erreurs sous chaque champ (livre pas dispo, adherent desactive, 3 prets deja, date...). Double clic : "Ce pret a deja ete enregistre." Formulaire perime : "Le formulaire a expire..." (409) |
 | Enregistrer un retour | Retour sur la page d'avant + "Retour enregistre pour « titre », dans les temps." ou "avec N jours de retard." | Deja rendu : "Ce livre a deja ete rendu le ..., rien n'a ete change." |
 | Supprimer un livre | Catalogue + "Le livre « titre » a ete supprime definitivement." + ligne dans le journal | Refus avec la raison (pret en cours, historique a garder) |
-| Desactiver un adherent | Fiche + "La carte C000X de ... est desactivee..." | Refus : "l'adherent doit d'abord rendre ses N livre(s)." |
-| Reactiver un adherent | Fiche + "La carte C000X est de nouveau active." | Deja actif : retour sur la fiche, rien change |
+| Creer un adherent (Mendrika) | Fiche du nouvel adherent + "Adhérent créé avec succès." | Erreurs sous chaque champ + resume en haut (422), saisie gardee |
+| Modifier un adherent (Mendrika) | Fiche + "Adhérent modifié avec succès." | Erreurs sous chaque champ (422) |
+| Supprimer un adherent (Mendrika, logique) | Liste + "Adhérent supprimé. Son historique d'emprunts est conservé." + ligne dans le journal | Livres pas rendus : la page de confirmation le dit, et si on force : "Suppression impossible : cet adhérent a encore des livres à rendre." |
 | Changer la periode du tableau de bord | Chiffres et graphiques recalcules, periode ecrite en toutes lettres | Dates invalides : "Erreur : ..." et retour a 30 jours |
 | Enregistrer ses preferences | "Preferences enregistrees." + page dans la nouvelle langue | Valeur pas autorisee : erreur sous le champ (422) |
 | Enregistrer ses notifications | "Notifications enregistrees." | - |

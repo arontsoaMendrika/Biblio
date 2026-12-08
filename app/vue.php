@@ -1,10 +1,6 @@
 <?php
-// Helpers d'affichage : echappement, urls, rendu avec le layout, messages flash, csrf
-
-function e(mixed $texte): string
-{
-    return htmlspecialchars((string) $texte, ENT_QUOTES, 'UTF-8');
-}
+// Helpers d'affichage : urls, rendu avec le layout, erreurs, csrf
+// (e(), flash() et flash_lire() sont dans app/helpers.php, communs avec le code de Mendrika)
 
 // url relative a la racine de l'appli (marche avec php -S et avec WAMP dans un sous dossier)
 function url(string $chemin = '/', array $params = []): string
@@ -30,7 +26,7 @@ function vue(string $fichier, array $donnees = []): string
 {
     extract($donnees, EXTR_SKIP);
     ob_start();
-    require RACINE . '/views/' . $fichier . '.php';
+    require RACINE . '/app/views/' . $fichier . '.php';
     return ob_get_clean();
 }
 
@@ -66,21 +62,8 @@ function rediriger(string $chemin, array $params = []): never
     exit;
 }
 
-// ---- messages flash (affiches une fois sur la page suivante) ----
-
-function flash(string $type, string $message): void
-{
-    $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
-}
-
-function lire_flash(): array
-{
-    $messages = $_SESSION['flash'] ?? [];
-    unset($_SESSION['flash']);
-    return $messages;
-}
-
 // ---- protection csrf sur tous les formulaires POST ----
+// meme jeton en session que csrf_token() de Mendrika ($_SESSION['csrf']), seul le nom du champ change
 
 function jeton_csrf(): string
 {

@@ -86,27 +86,33 @@ test('suppression definitive d\'un livre jamais prete + ligne dans le journal', 
     verifier($n->get('/journal')->contient('Livre en double par erreur'), 'visible dans la page journal');
 });
 
-test('adherent : desactivation (logique) refusee s\'il a des livres, puis possible et reactivable', function () {
+// la suppression d'un adherent (logique : actif = 0) est la page de Mendrika (/adherents/{id}/supprimer).
+// Ici on verifie ce que Mandresy y a ajoute : reserve a l'admin + ligne dans le journal.
+test('adherent : suppression logique refusee s\'il a des livres, sinon faite et notee au journal', function () {
     $n = admin();
     // lalaina (2) a un pret en retard
-    verifier($n->get('/adherents/2/desactiver')->contient('Impossible de desactiver'), 'refus si livres pas rendus');
-    $n->post('/adherents/2/desactiver', ['confirmer' => 'oui']);
-    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 2'), 'toujours active');
+    verifier($n->get('/adherents/2/supprimer')->contient('Impossible'), 'refus si livres pas rendus');
+    $n->post('/adherents/2/supprimer');
+    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 2'), 'toujours actif');
 
-    // fara (3) a tout rendu
-    verifier($n->get('/adherents/3/desactiver')->contient('Desactiver la carte C0003 de Fara Randria ?'), 'confirmation nominative');
-    $n->post('/adherents/3/desactiver', ['confirmer' => 'oui']);
-    verifier_egal(0, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 3'), 'desactive');
-    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = 3'), 'historique garde');
-
-    $n->post('/adherents/3/reactiver');
-    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 3'), 'reactive');
-    verifier_egal(2, (int) sql_valeur("SELECT COUNT(*) FROM journal_actions WHERE cible_type = 'adherent' AND cible_id = 3"), '2 lignes de journal');
+    // Volana Razafy (6) a tout rendu
+    verifier($n->get('/adherents/6/supprimer')->contient('Vous allez supprimer Volana Razafy'), 'confirmation nominative');
+    $n->post('/adherents/6/supprimer');
+    verifier_egal(0, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 6'), 'desactive');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = 6'), 'historique garde');
+    verifier_egal(1, (int) sql_valeur("SELECT COUNT(*) FROM journal_actions WHERE action = 'desactivation' AND cible_type = 'adherent' AND cible_id = 6"), 'ligne de journal');
+    verifier($n->get('/journal')->contient('Volana Razafy (C0006)'), 'visible dans la page journal');
 });
 
-test('le gestionnaire ne peut pas desactiver un adherent ni voir le journal', function () {
+test('le gestionnaire ne peut pas supprimer un adherent ni voir le journal', function () {
     $n = new Navigateur();
     $n->connecter('gestion@biblio.example');
-    verifier_egal(403, $n->post('/adherents/3/desactiver', ['confirmer' => 'oui'])->code, 'desactivation');
+    // adherent 11 (Sandy Ratsimba), aucun pret, pas touche par le test d'avant
+    $fiche = $n->get('/adherents/11');
+    verifier_egal(200, $fiche->code, 'il peut voir la fiche');
+    verifier(!str_contains($fiche->corps, '/adherents/11/supprimer'), 'pas de bouton Supprimer pour lui');
+    verifier_egal(403, $n->get('/adherents/11/supprimer')->code, 'page de confirmation');
+    verifier_egal(403, $n->post('/adherents/11/supprimer')->code, 'suppression');
+    verifier_egal(1, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 11'), 'toujours actif');
     verifier_egal(403, $n->get('/journal')->code, 'journal');
 });

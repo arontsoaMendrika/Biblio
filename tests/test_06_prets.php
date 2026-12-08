@@ -63,12 +63,12 @@ test('regles metier : livre indisponible, retard, deja emprunte, date trop loin'
     $n = gestionnaire();
     $cas = [
         // [livre, carte, date, message attendu]
-        ['1', 'C0001', $dans(14), 'Plus aucun exemplaire disponible'],   // Presque-songes : 1 seul exemplaire deja prete
+        ['3', 'C0006', $dans(14), 'Plus aucun exemplaire disponible'],   // L'Etranger : son seul exemplaire est prete a hery
         ['2', 'C0002', $dans(14), 'pret en retard'],                     // lalaina a un retard
-        ['3', 'C0001', $dans(14), 'deja ce livre en cours'],             // hery a deja L'Etranger
-        ['3', 'C0003', $dans(45), '30 jours maximum'],
-        ['3', 'C0003', date('Y-m-d'), 'apres aujourd\'hui'],
-        ['3', 'C9999', $dans(14), 'Aucun adherent avec la carte C9999'],
+        ['10', 'C0005', $dans(14), 'deja ce livre en cours'],            // Mamy a deja Le Petit Prince (encore 1 exemplaire libre)
+        ['4', 'C0006', $dans(45), '30 jours maximum'],
+        ['4', 'C0006', date('Y-m-d'), 'apres aujourd\'hui'],
+        ['4', 'C9999', $dans(14), 'Aucun adherent avec la carte C9999'],
     ];
     foreach ($cas as [$livre, $carte, $date, $message]) {
         $r = $n->post('/emprunts', ['livre' => $livre, 'carte' => $carte, 'date_retour_prevue' => $date, 'jeton_formulaire' => formulaire_pret($n)]);
@@ -79,16 +79,16 @@ test('regles metier : livre indisponible, retard, deja emprunte, date trop loin'
 
 test('regles metier : 3 prets maximum et carte desactivee', function () use ($dans) {
     $n = gestionnaire();
-    // fara (C0003) : on lui donne 3 prets en cours
-    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (3, 2, date('now'), date('now', '+10 days'))");
+    // Volana (C0006, adherent 6) a tout rendu : on lui donne 3 prets en cours
     sql("UPDATE livres SET exemplaires = 10");
-    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (3, 1, date('now'), date('now', '+10 days'))");
-    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (3, 3, date('now'), date('now', '+10 days'))");
-    $r = $n->post('/emprunts', ['livre' => '2', 'carte' => 'C0003', 'date_retour_prevue' => $dans(14), 'jeton_formulaire' => formulaire_pret($n)]);
+    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (6, 2, date('now'), date('now', '+10 days'))");
+    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (6, 1, date('now'), date('now', '+10 days'))");
+    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue) VALUES (6, 3, date('now'), date('now', '+10 days'))");
+    $r = $n->post('/emprunts', ['livre' => '4', 'carte' => 'C0006', 'date_retour_prevue' => $dans(14), 'jeton_formulaire' => formulaire_pret($n)]);
     verifier($r->contient('deja 3 prets en cours'), 'maximum 3');
 
-    sql("UPDATE adherents SET actif = 0 WHERE numero_carte = 'C0003'");
-    $r = $n->post('/emprunts', ['livre' => '2', 'carte' => 'C0003', 'date_retour_prevue' => $dans(14), 'jeton_formulaire' => formulaire_pret($n)]);
+    sql("UPDATE adherents SET actif = 0 WHERE numero_carte = 'C0006'");
+    $r = $n->post('/emprunts', ['livre' => '4', 'carte' => 'C0006', 'date_retour_prevue' => $dans(14), 'jeton_formulaire' => formulaire_pret($n)]);
     verifier($r->contient('carte est desactivee'), 'carte desactivee');
 });
 

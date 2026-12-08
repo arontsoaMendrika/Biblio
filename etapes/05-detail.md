@@ -41,4 +41,4 @@
 - Historique : pour un etudiant ou un visiteur on selectionne meme pas les colonnes de l'adherent dans la requete, il voit "Vous" pour son pret et "Un lecteur" pour les autres. Le bibliothecaire voit le nom et la carte avec un lien vers la fiche adherent.
 - Actions : "Enregistrer un pret" pour gestionnaire/admin (grise si plus d'exemplaire), un message pour l'etudiant. La route du pret reverifie le droit de toute facon.
 - Les infos du livre, la dispo et la 404 c'etait la partie de Mendrika, je les ai faites en meme temps parce que l'historique en avait besoin, Mendrika peut relire.
-- En plus : fiche adherent `/adherents/{id}` pour le bibliothecaire (infos + prets).
+- J'avais fait une fiche adherent `/adherents/{id}` en plus. A la fusion du 08/12 on a garde celle de Mendrika (elle a aussi l'historique des prets), j'ai juste ajoute le controle des droits et cache le bouton Supprimer pour le gestionnaire.

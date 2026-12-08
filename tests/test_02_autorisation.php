@@ -8,6 +8,7 @@ $pagesProtegees = [
     '/parametres' => 'utilisateur',
     '/emprunts' => 'gestionnaire',
     '/tableau-de-bord' => 'gestionnaire',
+    '/adherents' => 'gestionnaire', // pages de Mendrika
     '/journal' => 'administrateur',
 ];
 $comptes = [

@@ -48,4 +48,4 @@ Les comptes servent aux étudiants et aux bibliothécaires. Le rôle est attribu
 
 - Fait par moi : mot de passe oublie (lien valable 1h, une seule fois), verification de l'email (lien 24h, bouton de confirmation), limite de tentatives (5 echecs en 15 min par email+ip, 20 par ip), tests dans `tests/test_01_auth.php`.
 - J'ai du faire une connexion / deconnexion simple pour brancher la limite de tentatives et tester le reste. Mendrika garde l'inscription : a la fin de l'inscription il suffit d'appeler `envoyer_verification_email($utilisateur)` (dans `app/jetons.php`).
-- Comptes de demo (mot de passe `Biblio2026!`) : admin@biblio.example, gestion@biblio.example, hery@univ.example, lalaina@univ.example, fara@univ.example (pas encore verifie).
+- Comptes de demo (mot de passe `Biblio2026!`) : admin@biblio.example, gestion@biblio.example, hery@univ.example, lalaina@univ.example, fanja@univ.example (pas encore verifie, c'etait fara avant la fusion avec le seed de Mendrika).

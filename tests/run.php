@@ -40,12 +40,21 @@ function port_libre(): int
     throw new RuntimeException('pas de port libre');
 }
 
+// le demarrage de Mendrika (app/config/bootstrap.php) a besoin de app/config/config.php,
+// qui est pas dans git : on le cree depuis l'exemple si il manque (comme dit dans le README)
+$configApp = dirname(__DIR__) . '/app/config/config.php';
+if (!is_file($configApp)) {
+    copy(dirname(__DIR__) . '/app/config/config_sample.php', $configApp);
+    echo "app/config/config.php cree depuis config_sample.php\n";
+}
+
 $port = port_libre();
 $env = [
     'BIBLIO_DB' => "$dossier/test.sqlite",
     'BIBLIO_MAIL_LOG' => "$dossier/mails.log",
     'BIBLIO_DEBUG' => '1',
     'BIBLIO_URL' => "http://127.0.0.1:$port",
+    'BIBLIO_TESTS' => '1', // pas de barre Tracy dans les pages testees
 ];
 foreach ($env as $nom => $valeur) {
     putenv("$nom=$valeur");

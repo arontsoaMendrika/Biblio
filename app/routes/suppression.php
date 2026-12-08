@@ -6,8 +6,8 @@
 // - livre : suppression definitive seulement s'il n'a JAMAIS ete prete (erreur de saisie).
 //   S'il a des prets (en cours ou rendus) on refuse : sinon on perd l'historique
 //   ou on laisse des prets orphelins. Pour un livre qui sert plus -> archivage (Mendrika).
-// - adherent : jamais supprime, seulement desactive (suppression logique, colonne actif)
-//   et on peut le reactiver. Refuse tant qu'il a des livres pas rendus.
+// - adherent : la suppression (logique, colonne actif) est celle de Mendrika dans
+//   AdherentController::supprimer() ; on y a juste ajoute le controle admin et le journal.
 
 // ce qui est lie au livre, pour dire exactement ce qui disparait (ou pourquoi on refuse)
 function liens_livre(int $livreId): array
@@ -66,56 +66,6 @@ Flight::route('POST /livres/@id:[0-9]+/supprimer', function (string $id) {
 
     flash('succes', "Le livre « {$livre['titre']} » a ete supprime definitivement.");
     rediriger(chemin_retour_catalogue());
-});
-
-// ---------- adherents : desactivation (suppression logique) et reactivation ----------
-
-Flight::route('GET /adherents/@id:[0-9]+/desactiver', function (string $id) {
-    exiger_droit('desactiver_adherent');
-    $a = adherent_par_id((int) $id) ?? page_404("Aucun adherent ne porte le numero $id.");
-    if (!(int) $a['actif']) {
-        flash('info', 'Cet adherent est deja desactive.');
-        rediriger('/adherents/' . $a['id']);
-    }
-    $nonRendus = (int) une_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = :id AND date_retour_effective IS NULL', ['id' => $a['id']]);
-    $nom = $a['prenom'] . ' ' . $a['nom'];
-
-    rendre('suppression/adherent', [
-        'titre' => 'Desactiver ' . $nom,
-        'ariane' => [['Accueil', '/'], ['Prets', '/emprunts'], [$nom, '/adherents/' . $a['id']], ['Desactiver', null]],
-        'a' => $a,
-        'nonRendus' => $nonRendus,
-    ]);
-});
-
-Flight::route('POST /adherents/@id:[0-9]+/desactiver', function (string $id) {
-    exiger_droit('desactiver_adherent');
-    verifier_csrf();
-    $a = adherent_par_id((int) $id) ?? page_404("Aucun adherent ne porte le numero $id.");
-    if (entree('confirmer') !== 'oui') {
-        rediriger('/adherents/' . $a['id'] . '/desactiver');
-    }
-    $nonRendus = (int) une_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = :id AND date_retour_effective IS NULL', ['id' => $a['id']]);
-    if ($nonRendus > 0) {
-        flash('erreur', "Desactivation refusee : l'adherent doit d'abord rendre ses $nonRendus livre(s).");
-        rediriger('/adherents/' . $a['id']);
-    }
-    requete('UPDATE adherents SET actif = 0 WHERE id = :id', ['id' => $a['id']]);
-    journaliser('desactivation', 'adherent', (int) $a['id'], $a['prenom'] . ' ' . $a['nom'] . ' (' . $a['numero_carte'] . ')');
-    flash('succes', "La carte {$a['numero_carte']} de {$a['prenom']} {$a['nom']} est desactivee. Son historique est garde, vous pouvez la reactiver a tout moment.");
-    rediriger('/adherents/' . $a['id']);
-});
-
-Flight::route('POST /adherents/@id:[0-9]+/reactiver', function (string $id) {
-    exiger_droit('desactiver_adherent');
-    verifier_csrf();
-    $a = adherent_par_id((int) $id) ?? page_404("Aucun adherent ne porte le numero $id.");
-    if (!(int) $a['actif']) {
-        requete('UPDATE adherents SET actif = 1 WHERE id = :id', ['id' => $a['id']]);
-        journaliser('reactivation', 'adherent', (int) $a['id'], $a['prenom'] . ' ' . $a['nom'] . ' (' . $a['numero_carte'] . ')');
-        flash('succes', "La carte {$a['numero_carte']} est de nouveau active.");
-    }
-    rediriger('/adherents/' . $a['id']);
 });
 
 // ---------- journal des actions (admin) ----------

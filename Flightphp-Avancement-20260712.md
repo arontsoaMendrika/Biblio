@@ -130,7 +130,7 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 - **Dates** : stockées en texte au format `AAAA-MM-JJ`.
 - **Mots de passe** : stockés uniquement sous forme de hachage (`password_hash`), jamais en clair.
 - **Création de la base** : par script (`php database/init.php`), qui supprime et recrée `database.sqlite` à partir de `schema.sql` et `seed.sql`. La base n'est pas versionnée (`.gitignore`).
-- **Ajouts pendant les besoins 1 a 10 (Mandresy)** : `livres.isbn` unique + nombre d'`exemplaires` + `ajoute_le` ; dans `utilisateurs` les colonnes `email_verifie`, `email_en_attente`, `langue`, `par_page`, `notif_rappel`, `notif_retard` ; trois tables techniques `tentatives_connexion` (limite d'essais), `jetons` (liens de mot de passe oublie et de verification, stockes hashes) et `journal_actions` (qui a supprime quoi). Des index sur `emprunts` et `livres` pour que le catalogue et le tableau de bord restent rapide avec 1000 livres. Un script `database/gros_jeu.php` remplit la base avec beaucoup de donnees pour tester.
+- **Ajouts pendant les besoins 1 a 10 (Mandresy)** : `livres.isbn` unique + nombre d'`exemplaires` (Mendrika les a ajoutes aussi de son cote, a la fusion on a garde son ordre de colonnes et ses noms d'index) + `ajoute_le` ; dans `utilisateurs` les colonnes `email_verifie`, `email_en_attente`, `langue`, `par_page`, `notif_rappel`, `notif_retard` ; trois tables techniques `tentatives_connexion` (limite d'essais), `jetons` (liens de mot de passe oublie et de verification, stockes hashes) et `journal_actions` (qui a supprime quoi). Des index sur `emprunts` et `livres` pour que le catalogue et le tableau de bord restent rapide avec 1000 livres. Un script `database/gros_jeu.php` remplit la base avec beaucoup de donnees pour tester.
 
 
 **Difficultés rencontrées :** le fichier `database/init.php` était vide au départ, donc le script ne produisait aucun message ; nous avons compris qu'il fallait y coller le code et l'enregistrer. Ensuite, l'erreur `FOREIGN KEY constraint failed` est apparue : une ligne de `seed.sql` référençait un identifiant inexistant dans la table parente. Elle prouvait que `PRAGMA foreign_keys = ON` fonctionnait. Nous avons localisé la ligne avec `PRAGMA foreign_key_check` puis corrigé les identifiants dans seed.sql
@@ -141,23 +141,23 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [x] | 07/12/2026 | ETU 1 (branche `feature/adherents-crud`, pas encore fusionnee dans `dev`) |
-| Pagination | [x] | 07/12/2026 | ETU 1 (meme branche) |
-| Détail | [x] | 07/12/2026 | les deux (ETU 1 la fiche simple, ETU 2 la fiche avec les livres en cours et l'historique, route `/adherents/{id}`) |
-| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | les deux (ETU 1 sur sa branche, ETU 2 avec `page_404()` commune a toute l'appli) |
-| Formulaire de création avec validation côté serveur | [ ] | … | ETU 1 (prevu) |
-| Modification | [ ] | … | ETU 1 (prevu) |
-| Suppression avec confirmation | [x] | 07/12/2026 | ETU 2 (desactivation = suppression logique, page de confirmation, refusee si l'adherent a encore des livres) |
+| Liste | [x] | 07/12/2026 | ETU 1 (`AdherentController::liste`) |
+| Pagination | [x] | 07/12/2026 | ETU 1 (10 par page) |
+| Détail | [x] | 07/12/2026 | ETU 1 (fiche + historique des emprunts) ; ETU 2 a ajoute le controle des droits |
+| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | ETU 1 (`introuvable()` du BaseController) ; ETU 2 la page 404 des adresses inconnues |
+| Formulaire de création avec validation côté serveur | [x] | 08/12/2026 | ETU 1 (`Validation::adherent`, erreurs sous les champs, 422, jeton csrf) |
+| Modification | [x] | 08/12/2026 | ETU 1 |
+| Suppression avec confirmation | [x] | 08/12/2026 | ETU 1 (suppression logique, refusee si livres pas rendus) ; ETU 2 l'a reservee a l'admin et notee dans le journal |
 
-Le formulaire avec validation serveur existe deja pour les prets (`/emprunts/nouveau`, ETU 2) : erreurs sous chaque champ, saisie gardee, code 422, protection contre le double envoi. Le formulaire adherent pourra reprendre le meme principe.
+A la fusion du 08/12, Mandresy avait aussi une fiche adherent et une desactivation : on a garde les pages de Mendrika et enleve les doublons (voir `docs/journal.md`). Le formulaire de pret (`/emprunts/nouveau`, ETU 2) suit le meme principe que le formulaire adherent : erreurs sous chaque champ, saisie gardee, code 422, et en plus une protection contre le double envoi.
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-- **Organisation** : pas de classes ni de MVC complet, des fonctions rangees par sujet. `app/*.php` = les requetes et les regles (ex : `app/emprunts.php` contient `valider_pret()`), `app/routes/*.php` = les routes Flight d'une partie (elles sont chargees automatiquement), `views/` = le HTML. Une route fait 3 choses : verifier le droit, appeler les fonctions, rendre la vue. Plus simple a relire a deux.
+- **Organisation** : deux facons qui cohabitent depuis la fusion. Mendrika a pris la structure du squelette Flight (`app/config/` pour le demarrage, `AdherentController` + `AdherentModel` + `Validation`). Mandresy a des fonctions rangees par sujet : `app/*.php` = les requetes et les regles (ex : `app/emprunts.php` contient `valider_pret()`), `app/routes/*.php` = les routes d'une partie. Le demarrage de Mendrika charge le code de Mandresy, et toutes les pages partagent `app/views/` et le meme layout. Une route ou une methode de controller fait 3 choses : verifier le droit, appeler le modele / les fonctions, rendre la vue.
 - **Acces a la base** : toujours des requetes preparees via `requete()` / `une_ligne()` / `toutes_lignes()` dans `app/db.php`. Les entiers (LIMIT, OFFSET, id) sont lies en `PDO::PARAM_INT`.
 - **Erreurs** : `page_404()` et `page_erreur()` dans `app/vue.php` affichent une page propre avec le bon code HTTP (404, 403, 410...) et des liens pour repartir, jamais de trace ou de SQL. `Flight::map('notFound')` envoie toute adresse inconnue vers la meme page 404. Un pret d'un autre etudiant repond 404 aussi (pas 403) pour pas dire qu'il existe.
 - **Validation** : toujours cote serveur (le html `required` et le js c'est en plus, pour le confort). Les erreurs sont rangees par champ et affichees sous le champ avec `aria-invalid` / `aria-describedby`, la saisie est gardee. Jeton CSRF sur tout les POST, et un jeton a usage unique par formulaire pour qu'un double clic cree pas deux prets.
-- **Attention** : la branche de Mendrika utilise une autre organisation (`app/views/`, routes dans `public/index.php`, `app/adherents.php` avec d'autres noms de fonctions). Il faudra l'adapter avant de fusionner dans `dev`, sinon conflits sur `public/index.php` et `app/adherents.php`.
+- **Fusion du 08/12** : 8 conflits (schema, seed, init, index.php, app.js, .htaccess, .gitignore, db.php) resolus en gardant les deux codes. Une seule connexion (`Flight::db()` = `db()`), une seule session, un seul layout, e() et flash() communs dans `app/helpers.php`. Detail dans `docs/journal.md`.
 
 ---
 
@@ -195,7 +195,7 @@ Pas encore de maquettes dans le depot : on a code directement a partir du plan d
 
 - **Couleurs** : un bleu fonce `#1d4e89` pour les liens et boutons, fond gris tres clair, texte presque noir. Vert / rouge / orange seulement pour les etats (succes, erreur, retard), et jamais tout seuls : toujours une icone + un mot ecrit ("Succes :", "Erreur :", "En retard").
 - **Police** : celle du systeme (`system-ui`, Segoe UI, Roboto), rien a telecharger, la page s'affiche tout de suite.
-- **Composants communs** (`views/partials/`) : message (flash), etat vide (une phrase + un lien pour la suite), pagination, page de confirmation pour les actions dangereuses (bouton rouge avec le nom de ce qu'on supprime).
+- **Composants communs** (`app/views/partials/`) : message (flash), etat vide (une phrase + un lien pour la suite), pagination, page de confirmation pour les actions dangereuses (bouton rouge avec le nom de ce qu'on supprime).
 - **Graphiques du tableau de bord** en SVG fait cote serveur, sans librairie js : courbe pour l'evolution dans le temps, barres horizontales pour comparer les categories. Palette bleu `#257de0` / orange `#f47230` verifiee pour le daltonisme, legende + nom au bout de chaque courbe, et un tableau des chiffres sous chaque graphique.
 - **Retour apres action** : boutons desactives avec "Envoi en cours..." pendant l'envoi, indicateur de chargement si la page met plus de 0,4 s, et message "le serveur ne repond pas" + Reessayer si il est coupe.
 
@@ -206,13 +206,13 @@ Pas encore de maquettes dans le depot : on a code directement a partir du plan d
 - [x] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` expliquant comment installer et lancer le projet
 - [x] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] Liste des clients affichée depuis la base
 
-La liste des adherents (clients) marche sur la branche `feature/adherents-crud` de Mendrika mais elle est pas encore dans `dev` (il faut d'abord l'adapter a l'organisation du code, voir etape 6). On coche apres la fusion.
+La liste des adherents (clients) de Mendrika est dans `dev` depuis la fusion du 08/12 (menu "Adherents" pour le bibliothecaire et l'admin).
 
 Historique : une branche par fonctionnalite au format `feature/...` comme celles de Mendrika (`feature/mdp-oublie-tentatives`, `feature/tableau-de-bord`, `feature/retour-utilisateur`...), chaque branche = un commit qui commence par ce qui a ete fait ("Ajout de ...", "Modification de ..."), fusionnee dans `dev` avec `--no-ff` pour qu'on voit bien les besoins dans `git log --graph`.
 
-**Adresse du dernier commit :** https://github.com/arontsoaMendrika/Biblio/commit/72ecf2658db24165de9ddcb0793eed56781fe15f (dernier commit de code, branche `feature/retour-utilisateur`). Les branches `feature/...` de Mandresy sont sur GitHub, mais pas encore fusionnees dans le `dev` de GitHub : il faut d'abord les accorder avec la nouvelle structure de Mendrika.
+**Adresse du dernier commit :** https://github.com/arontsoaMendrika/Biblio/commit/2753cf924e0fb3efca604e7a95477bcee4419b6f (fusion du travail de Mendrika et de Mandresy, dernier commit de code sur `dev`).
 
 ---
 
@@ -224,6 +224,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 07/12/2026 | (a remplir) | Organisation, depot GitHub, FlightPHP installe, cadrage + choix techniques + droits par role, modele de donnees, `schema.sql` / `seed.sql` / `init.php` (Mendrika). Liste paginee, detail et 404 des adherents sur `feature/adherents-crud` (Mendrika) | Fusionner la branche adherents dans `dev` | Erreur `FOREIGN KEY constraint failed` dans le seed (corrigee), structure du code differente entre nos deux branches |
 | 07/12/2026 | (a remplir) | Mandresy : besoins 1 a 10 (ses parties) chacun sur sa branche : mot de passe oublie + verification d'email + limite de tentatives, droits par route et propriete des prets, menu / fil d'ariane / 404 / plan du site, recherche et filtres, fiche livre avec historique, regles du pret et du retour, suppression avec confirmation + journal, tableau de bord avec graphiques, page parametres, chargement / etats vides / messages. 82 tests automatiques qui passent | Parties de Mendrika : inscription, tri du catalogue, formulaire d'ouvrage, archivage, infos perso et mot de passe, page 500. Maquettes. Revue croisee de chaque besoin | xdebug de WAMP qui plante en ligne de commande (lance avec `php -n`), le code 419 refuse par Flight (on a mis 403) |
+| 08/12/2026 | (a remplir) | Mendrika : passage a la structure du squelette Flight, `vendor/` retire de git, session + messages flash + csrf + BaseController, creation / modification / suppression des adherents, isbn + exemplaires + index + donnees de test (PR 1 a 6). Mandresy : fusion des deux codes dans `dev`, droits et journal sur les pages adherents, tests adaptes au nouveau seed + test d'integration (88 tests ok) | Garder une seule facon de verifier le csrf. Parties de Mendrika toujours a faire (voir ligne du dessus) | 8 conflits a la fusion, deux organisations du code differentes |
 
 ---
 
@@ -231,8 +232,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | Mendrika (ETU004081) : creation du depot et installation de Flight, modele de donnees et base SQLite (`schema.sql`, `seed.sql`, `init.php`, `docs/modele.md`), connexion PDO, liste paginee + detail + 404 des adherents. Pilote des besoins 1, 4, 6, 9 et 10 : reste a faire l'inscription, la connexion "officielle" (relire celle de Mandresy), le tri et la pagination du catalogue, le formulaire d'ouvrage, l'archivage / corbeille, les infos perso et le mot de passe dans Parametres, la gestion centrale des erreurs |
-| Membre 2 | Mandresy (ETU004342) : mot de passe oublie, verification d'email, limite de tentatives (besoin 1) ; controle des droits sur chaque route, propriete des prets, tests de refus d'acces (2) ; menu selon le role, fil d'Ariane, 404, plan du site, test des liens morts (3) ; recherche titre/auteur/ISBN, filtres, etat vide (4) ; fiche livre avec historique et actions selon le role (5) ; regles du pret et du retour, validation, double envoi (6) ; suppression confirmee, desactivation d'adherent, journal des actions (7) ; tableau de bord avec 3 chiffres, periode et graphiques (8) ; preferences, langue, notifications, changement d'email (9) ; chargement, etats vides, messages accessibles (10). Plus les tests automatiques (`tests/`) et le README |
+| Membre 1 | Mendrika (ETU004081) : creation du depot et installation de Flight, modele de donnees et base SQLite (`schema.sql`, `seed.sql`, `init.php`, `docs/modele.md`), connexion PDO, structure du squelette Flight (config, controllers, models), session + flash + csrf (BaseController), crud complet des adherents (liste paginee, fiche, 404, creation, modification, suppression logique), isbn / exemplaires / index et un seed plus complet, nettoyage du depot (`vendor/` hors de git). Pilote des besoins 1, 4, 6, 9 et 10 : reste a faire l'inscription, la connexion "officielle" (relire celle de Mandresy), le tri et la pagination du catalogue, le formulaire d'ouvrage, l'archivage / corbeille, les infos perso et le mot de passe dans Parametres, la gestion centrale des erreurs |
+| Membre 2 | Mandresy (ETU004342) : mot de passe oublie, verification d'email, limite de tentatives (besoin 1) ; controle des droits sur chaque route, propriete des prets, tests de refus d'acces (2) ; menu selon le role, fil d'Ariane, 404, plan du site, test des liens morts (3) ; recherche titre/auteur/ISBN, filtres, etat vide (4) ; fiche livre avec historique et actions selon le role (5) ; regles du pret et du retour, validation, double envoi (6) ; suppression confirmee, desactivation d'adherent, journal des actions (7) ; tableau de bord avec 3 chiffres, periode et graphiques (8) ; preferences, langue, notifications, changement d'email (9) ; chargement, etats vides, messages accessibles (10). Plus les tests automatiques (`tests/`), le README, et la fusion des deux codes dans `dev` (08/12) |
 
 ---
 
@@ -242,10 +243,10 @@ Une ligne par séance de travail.
 - Chaque besoin a sa branche et son commit, on voit bien qui a fait quoi dans l'historique.
 - Les droits sont verifies cote serveur sur chaque route, pas juste en cachant les liens, et c'est teste automatiquement pour chaque role.
 - Les chiffres du tableau de bord et la liste des prets utilisent la meme definition de "en retard", donc ils se contredisent pas (verifie avec un gros jeu de 3500 prets).
-- 82 tests qui tournent en 30 secondes avec `php tests/run.php`, ca nous a evite plusieurs regressions quand on touchait au layout.
+- 88 tests qui tournent en 40 secondes avec `php tests/run.php`, ca nous a evite plusieurs regressions quand on touchait au layout, et ca a permis de verifier la fusion des deux codes.
 
 **Difficultés principales du projet :**
-- Se coordonner sur l'organisation du code : on a commence chacun de notre cote avec une structure differente (`app/views` + routes dans `index.php` d'un cote, `views/` + `app/routes/` de l'autre). A harmoniser avant la fusion.
+- Se coordonner sur l'organisation du code : on a commence chacun de notre cote avec une structure differente (squelette avec controllers d'un cote, fonctions + `app/routes/` de l'autre). La fusion a donne 8 conflits et des pages en double (fiche et suppression d'un adherent). On aurait du fixer la structure ensemble avant de coder.
 - Certaines parties de Mandresy dependaient de parties pas encore faites par Mendrika (connexion, catalogue) : elles ont ete faites en version simple, a relire.
 - Les petits details qui prennent du temps : un message qui part trop vite, un chargement qui tourne sans fin, une couleur seule pour dire "erreur", les accents dans la recherche (on a ajoute une fonction `sans_accents` a SQLite).
 
@@ -256,6 +257,6 @@ Une ligne par séance de travail.
 - Acces a la base : requetes preparees partout, une seule requete avec des jointures plutot qu'une requete par ligne (on compte les requetes par page avec l'entete `X-Nb-Requetes`), des index quand la liste devient grosse, et des transactions pour qu'un livre soit pas prete deux fois en meme temps.
 
 **Points à reprendre avec l'enseignant :**
-- Faut-il garder `vendor/` dans le depot ? Il est dans le `.gitignore` mais il a ete commit au debut.
+- Est-ce grave d'avoir deux organisations dans le meme projet (controllers pour les adherents, fonctions pour le reste) ou il faut tout passer en controllers ?
 - Pour la suppression : on refuse de supprimer un livre qui a un historique de prets (on garde l'historique). Est-ce que l'archivage suffit dans ce cas ou il faut aussi une vraie suppression ?
 - Les mails sont ecrits dans un fichier (`storage/mails.log`) au lieu d'etre envoyes : est-ce acceptable pour le rendu ?

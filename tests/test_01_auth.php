@@ -51,20 +51,20 @@ test('aucun mot de passe lisible dans la base', function () {
 
 test('compte pas verifie : connexion refusee et lien de verification envoye', function () {
     $n = new Navigateur();
-    $r = $n->post('/connexion', ['email' => 'fara@univ.example', 'mot_de_passe' => 'Biblio2026!']);
+    $r = $n->post('/connexion', ['email' => 'fanja@univ.example', 'mot_de_passe' => 'Biblio2026!']);
     verifier_egal(403, $r->code, 'code pour un email pas verifie');
-    $mail = dernier_mail_pour('fara@univ.example');
+    $mail = dernier_mail_pour('fanja@univ.example');
     verifier($mail !== null && $mail['lien'] !== null, 'un mail avec un lien doit etre envoye');
 
     $chemin = parse_url($mail['lien'], PHP_URL_PATH);
     $page = $n->get($chemin);
     verifier_egal(200, $page->code, 'la page de verification doit s\'ouvrir');
-    verifier_egal(0, (int) sql_valeur("SELECT email_verifie FROM utilisateurs WHERE email = 'fara@univ.example'"), 'ouvrir le lien (GET) ne doit rien valider tout seul');
+    verifier_egal(0, (int) sql_valeur("SELECT email_verifie FROM utilisateurs WHERE email = 'fanja@univ.example'"), 'ouvrir le lien (GET) ne doit rien valider tout seul');
 
     $n->post($chemin);
-    verifier_egal(1, (int) sql_valeur("SELECT email_verifie FROM utilisateurs WHERE email = 'fara@univ.example'"), 'email verifie apres le bouton');
+    verifier_egal(1, (int) sql_valeur("SELECT email_verifie FROM utilisateurs WHERE email = 'fanja@univ.example'"), 'email verifie apres le bouton');
     verifier_egal(410, $n->get($chemin)->code, 'le lien ne marche qu\'une fois');
-    $n->connecter('fara@univ.example');
+    $n->connecter('fanja@univ.example');
 });
 
 test('mot de passe oublie : meme reponse que le compte existe ou pas', function () {
