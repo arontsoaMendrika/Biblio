@@ -3,7 +3,6 @@
 // BaseController::afficher() de Mendrika (Flight::render('layout', ['titre' => ...])),
 // donc $ariane peut ne pas etre donne : les pages adherents ont leur propre fil (.fil).
 $u = utilisateur_courant();
-$messages = flash_lire();
 $titre = $titre ?? 'Biblio';
 $ariane = $ariane ?? [];
 ?>
@@ -68,9 +67,8 @@ $ariane = $ariane ?? [];
 <?php endif; ?>
 
 <main id="contenu" tabindex="-1">
-    <?php foreach ($messages as $m): ?>
-        <?= vue('partials/message', ['type' => $m['type'], 'message' => $m['message']]) ?>
-    <?php endforeach; ?>
+    <?php // messages flash : composant de Mendrika ?>
+    <?php require __DIR__ . '/partials/flash.php'; ?>
 
     <?= $contenu ?>
 </main>

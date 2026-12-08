@@ -25,12 +25,8 @@ require_once __DIR__ . '/parametres.php';
 date_default_timezone_set('Indian/Antananarivo');
 
 // la session est deja ouverte par app/config/bootstrap.php (cookie httponly + samesite Lax).
-// Les erreurs PHP sont gerees par Tracy / config.php de Mendrika.
-
-// une adresse inexistante -> notre page 404 avec le menu et un lien vers l'accueil
-Flight::map('notFound', function () {
-    page_404();
-});
+// Les erreurs PHP sont gerees par Tracy / config.php de Mendrika, la page 404 aussi
+// (Flight::map('notFound') dans app/config/routes.php).
 
 // en debug on renvoie le nombre de requetes SQL de la page (utile pour le besoin 5)
 Flight::before('stop', function () {

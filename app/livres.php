@@ -1,5 +1,15 @@
 <?php
-// Catalogue : recherche, filtres et pagination cote serveur (besoin 4)
+// Catalogue, partie Mandresy (besoin 4) : recherche, filtres, etat vide, conservation des filtres.
+// La requete paginee, le tri et l'affichage de la liste sont a Mendrika. Sa page GET /livres
+// peut se brancher comme ca :
+//   $f = filtres_catalogue();                      // ?q=&categorie=&dispo=&page= nettoyes
+//   [$where, $params] = conditions_catalogue($f);  // a mettre dans SA requete (alias l, a, p ci-dessous)
+//   memoriser_filtres_catalogue($f);               // pour "Retour au catalogue" depuis une fiche
+//   vue('livres/_filtres', ['f' => $f, 'categories' => toutes_categories()])  // le formulaire
+//   vue('livres/_vide', ['f' => $f])               // quand il y a 0 resultat
+//   params_filtres($f, ['page'])                   // pour garder les filtres dans les liens de pagination
+// conditions_catalogue() attend : livres l, auteurs a (l.auteur_id), et
+// LEFT JOIN (SQL_PRETS_EN_COURS) p ON p.livre_id = l.id pour le filtre "disponibles".
 
 const PAR_PAGE_DEFAUT = 20;
 
@@ -91,31 +101,6 @@ function conditions_catalogue(array $f): array
     return [$conditions ? 'WHERE ' . implode(' AND ', $conditions) : '', $params];
 }
 
-function rechercher_livres(array $f, int $parPage = PAR_PAGE_DEFAUT): array
-{
-    [$where, $params] = conditions_catalogue($f);
-    $jointures = "FROM livres l
-        JOIN auteurs a ON a.id = l.auteur_id
-        JOIN categories c ON c.id = l.categorie_id
-        LEFT JOIN (" . SQL_PRETS_EN_COURS . ") p ON p.livre_id = l.id";
-
-    $total = (int) une_valeur("SELECT COUNT(*) $jointures $where", $params);
-    $pages = max(1, (int) ceil($total / $parPage));
-    $page = min($f['page'], $pages);
-
-    // tri par titre en attendant le tri par colonne (Mendrika)
-    $livres = toutes_lignes(
-        "SELECT l.id, l.titre, l.annee, l.isbn, l.exemplaires, a.nom AS auteur, c.nom AS categorie,
-                l.exemplaires - COALESCE(p.en_cours, 0) AS disponibles
-         $jointures $where
-         ORDER BY l.titre COLLATE NOCASE, l.id
-         LIMIT :limite OFFSET :decalage",
-        $params + ['limite' => $parPage, 'decalage' => ($page - 1) * $parPage]
-    );
-
-    return ['livres' => $livres, 'total' => $total, 'page' => $page, 'pages' => $pages];
-}
-
 function toutes_categories(): array
 {
     return toutes_lignes('SELECT id, nom FROM categories ORDER BY nom');
@@ -130,6 +115,12 @@ function isbn_lisible(?string $isbn): string
 }
 
 // adresse du catalogue avec les derniers filtres utilises (pour le bouton "Retour au catalogue")
+// a appeler par la page du catalogue apres avoir lu les filtres
+function memoriser_filtres_catalogue(array $f): void
+{
+    $_SESSION['filtres_catalogue'] = params_filtres($f);
+}
+
 function chemin_retour_catalogue(): string
 {
     $filtres = $_SESSION['filtres_catalogue'] ?? [];
@@ -141,8 +132,10 @@ function url_retour_catalogue(): string
     return url(chemin_retour_catalogue());
 }
 
-// ---------- fiche d'un livre (besoin 5) ----------
-// une seule requete pour le livre + auteur + categorie + disponibilite + prochain retour
+// ---------- un livre (besoin 5) ----------
+// La page fiche (infos, exemplaires, dispo) est a Mendrika. Cette requete sert aux regles
+// des prets (app/emprunts.php) et a la suppression : livre + auteur + categorie + nombre
+// de prets en cours + prochain retour, en une seule requete.
 
 function livre_par_id(int $id): ?array
 {

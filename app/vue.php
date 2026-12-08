@@ -51,9 +51,18 @@ function page_erreur(int $code, string $titre, string $message): never
     exit;
 }
 
-function page_404(string $message = "La page demandee n'existe pas ou a ete deplacee."): never
+// id inconnu dans une page de Mandresy (pret, livre a supprimer...) : on montre la page 404
+// de Mendrika (Flight::notFound est branche sur BaseController::introuvable dans app/config/routes.php).
+// On capture ce qu'elle affiche pour l'envoyer avec le code 404 et s'arreter la.
+function page_introuvable(): never
 {
-    page_erreur(404, 'Page introuvable', $message);
+    ob_start();
+    Flight::notFound();
+    $html = (string) ob_get_clean();
+    if (!Flight::response()->sent()) {
+        Flight::halt(404, $html);
+    }
+    exit;
 }
 
 function rediriger(string $chemin, array $params = []): never

@@ -235,15 +235,6 @@ table.chiffres td:not(:first-child), table.chiffres th:not(:first-child) { text-
 .lien-evitement:focus { left: 1rem; }
 main:focus { outline: none; }
 
-/* messages : icone + mot + texte, jamais la couleur seule */
-.flash { display: flex; align-items: flex-start; gap: .6rem; }
-.flash-icone { font-weight: 700; font-size: 1.1rem; line-height: 1.4; }
-.flash-texte { margin: 0; flex: 1; }
-.flash-fermer { background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--texte); padding: 0 .25rem; }
-.flash-succes .flash-icone { color: var(--vert); }
-.flash-erreur .flash-icone { color: var(--rouge); }
-.flash-info .flash-icone { color: var(--bleu); }
-
 /* etats vides */
 .etat-vide { display: flex; gap: 1rem; align-items: flex-start; margin: .5rem 0 1rem; }
 .etat-vide-icone { font-size: 2rem; line-height: 1; }

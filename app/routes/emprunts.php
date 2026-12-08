@@ -23,7 +23,7 @@ Flight::route('GET /emprunts/@id:[0-9]+', function (string $id) {
     // comme ca on apprend meme pas qu'il y a un pret avec cet id
     $estLeSien = $emprunt && $u['adherent_id'] !== null && (int) $emprunt['adherent_id'] === (int) $u['adherent_id'];
     if (!$emprunt || (!$estLeSien && !peut($u, 'gerer_prets'))) {
-        page_404("Ce pret n'existe pas ou ne vous concerne pas.");
+        page_introuvable();
     }
 
     $parent = peut($u, 'gerer_prets') ? ['Prets', '/emprunts'] : ['Mes emprunts', '/mes-emprunts'];
@@ -132,7 +132,7 @@ Flight::route('POST /emprunts/@id:[0-9]+/retour', function (string $id) {
     verifier_csrf();
     $emprunt = emprunt_par_id((int) $id);
     if (!$emprunt) {
-        page_404("Ce pret n'existe pas.");
+        page_introuvable();
     }
     if ($emprunt['date_retour_effective'] !== null) {
         flash('erreur', "Ce livre a deja ete rendu le " . date_fr($emprunt['date_retour_effective']) . ', rien n\'a ete change.');

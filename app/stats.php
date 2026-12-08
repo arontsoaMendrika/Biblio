@@ -1,8 +1,14 @@
 <?php
-// Tableau de bord (besoin 8) : tout est calcule en SQL (agregats), pas en php ligne par ligne.
-// Les definitions sont LES MEMES que dans la liste des prets (app/emprunts.php) :
-//   en cours = pas rendu et date prevue >= jour J ; en retard = pas rendu et date prevue < jour J
-// comme ca le total du tableau de bord = le total de la liste avec le meme filtre.
+// Tableau de bord, partie Mandresy (besoin 8) : selecteur de periode, axe des graphiques,
+// alertes. Les requetes d'agregation sont a Mendrika (avec la coherence avec les listes).
+// La page (app/routes/tableau.php) les appelle des qu'elles existent, avec ces formes :
+//   indicateurs($du, $au) -> ['ouvrages', 'en_cours', 'en_retard',            (a la date $au)
+//                             'prets_periode', 'retours_periode', 'retours_tardifs']  (entre $du et $au)
+//   evolution($du, $au)   -> ['granularite' => granularite($du, $au),
+//                             'tranches' => tranches(...) avec ['prets' => n, 'retards' => n] remplis]
+//   prets_par_categorie($du, $au) -> [['categorie' => nom, 'nb' => n], ...]
+// en cours / en retard doivent avoir les memes definitions que la liste des prets
+// (SQL_STATUT_EMPRUNT dans app/emprunts.php), sinon les chiffres ne collent pas avec "Voir la liste".
 
 const PERIODES = [
     '7' => '7 derniers jours',
@@ -53,39 +59,11 @@ function periode_choisie(): array
     ];
 }
 
-// les 5 chiffres (3 prioritaires + 2 sur la periode) en une seule requete
-function indicateurs(string $du, string $au): array
-{
-    $ligne = une_ligne(
-        "SELECT
-            (SELECT COUNT(*) FROM livres WHERE ajoute_le <= :au) AS ouvrages,
-            COALESCE(SUM(e.date_emprunt <= :au AND (e.date_retour_effective IS NULL OR e.date_retour_effective > :au)
-                         AND e.date_retour_prevue >= :au), 0) AS en_cours,
-            COALESCE(SUM(e.date_emprunt <= :au AND (e.date_retour_effective IS NULL OR e.date_retour_effective > :au)
-                         AND e.date_retour_prevue < :au), 0) AS en_retard,
-            COALESCE(SUM(e.date_emprunt BETWEEN :du AND :au), 0) AS prets_periode,
-            COALESCE(SUM(e.date_retour_effective BETWEEN :du AND :au), 0) AS retours_periode,
-            COALESCE(SUM(e.date_retour_effective BETWEEN :du AND :au AND e.date_retour_effective > e.date_retour_prevue), 0) AS retours_tardifs
-         FROM emprunts e",
-        ['du' => $du, 'au' => $au]
-    );
-    return array_map('intval', $ligne);
-}
-
 // granularite du graphique selon la longueur de la periode
 function granularite(string $du, string $au): string
 {
     $jours = (new DateTime($du))->diff(new DateTime($au))->days + 1;
     return $jours <= 31 ? 'jour' : ($jours <= 120 ? 'semaine' : 'mois');
-}
-
-function sql_tranche(string $colonne, string $granularite): string
-{
-    return match ($granularite) {
-        'jour' => $colonne,
-        'semaine' => "date($colonne, '-6 days', 'weekday 1')", // lundi de la semaine
-        'mois' => "strftime('%Y-%m-01', $colonne)",
-    };
 }
 
 // toutes les tranches de la periode (meme celles a zero, sinon la courbe ment)
@@ -104,52 +82,6 @@ function tranches(string $du, string $au, string $granularite): array
         $liste[$d->format('Y-m-d')] = ['prets' => 0, 'retards' => 0];
     }
     return $liste;
-}
-
-// evolution : prets par date d'emprunt, et retards par date d'echeance
-// (pret pas rendu a temps : rendu apres la date prevue, ou toujours pas rendu alors que la date est passee)
-function evolution(string $du, string $au): array
-{
-    $g = granularite($du, $au);
-    $series = tranches($du, $au, $g);
-
-    $prets = toutes_lignes(
-        'SELECT ' . sql_tranche('date_emprunt', $g) . ' AS tranche, COUNT(*) AS nb
-         FROM emprunts WHERE date_emprunt BETWEEN :du AND :au GROUP BY tranche',
-        ['du' => $du, 'au' => $au]
-    );
-    $retards = toutes_lignes(
-        'SELECT ' . sql_tranche('date_retour_prevue', $g) . " AS tranche, COUNT(*) AS nb
-         FROM emprunts
-         WHERE date_retour_prevue BETWEEN :du AND :au AND date_retour_prevue < :aujourdhui
-           AND (date_retour_effective IS NULL OR date_retour_effective > date_retour_prevue)
-         GROUP BY tranche",
-        ['du' => $du, 'au' => $au, 'aujourdhui' => aujourdhui()]
-    );
-    foreach ($prets as $l) {
-        if (isset($series[$l['tranche']])) {
-            $series[$l['tranche']]['prets'] = (int) $l['nb'];
-        }
-    }
-    foreach ($retards as $l) {
-        if (isset($series[$l['tranche']])) {
-            $series[$l['tranche']]['retards'] = (int) $l['nb'];
-        }
-    }
-    return ['granularite' => $g, 'tranches' => $series];
-}
-
-function prets_par_categorie(string $du, string $au): array
-{
-    return toutes_lignes(
-        'SELECT c.nom AS categorie, COUNT(e.id) AS nb
-         FROM categories c
-         LEFT JOIN livres l ON l.categorie_id = c.id
-         LEFT JOIN emprunts e ON e.livre_id = l.id AND e.date_emprunt BETWEEN :du AND :au
-         GROUP BY c.id
-         ORDER BY nb DESC, c.nom',
-        ['du' => $du, 'au' => $au]
-    );
 }
 
 // ---------- alertes (toujours "aujourd'hui") ----------

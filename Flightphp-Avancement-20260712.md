@@ -144,7 +144,7 @@ Six entités : `auteurs`, `categories`, `livres`, `adherents`, `utilisateurs`, `
 | Liste | [x] | 07/12/2026 | ETU 1 (`AdherentController::liste`) |
 | Pagination | [x] | 07/12/2026 | ETU 1 (10 par page) |
 | Détail | [x] | 07/12/2026 | ETU 1 (fiche + historique des emprunts) ; ETU 2 a ajoute le controle des droits |
-| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | ETU 1 (`introuvable()` du BaseController) ; ETU 2 la page 404 des adresses inconnues |
+| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | ETU 1 (`introuvable()` du BaseController, sert aussi pour les adresses inconnues mais la elle repond encore avec le code 200, a corriger) |
 | Formulaire de création avec validation côté serveur | [x] | 08/12/2026 | ETU 1 (`Validation::adherent`, erreurs sous les champs, 422, jeton csrf) |
 | Modification | [x] | 08/12/2026 | ETU 1 |
 | Suppression avec confirmation | [x] | 08/12/2026 | ETU 1 (suppression logique, refusee si livres pas rendus) ; ETU 2 l'a reservee a l'admin et notee dans le journal |
@@ -155,7 +155,7 @@ A la fusion du 08/12, Mandresy avait aussi une fiche adherent et une desactivati
 
 - **Organisation** : deux facons qui cohabitent depuis la fusion. Mendrika a pris la structure du squelette Flight (`app/config/` pour le demarrage, `AdherentController` + `AdherentModel` + `Validation`). Mandresy a des fonctions rangees par sujet : `app/*.php` = les requetes et les regles (ex : `app/emprunts.php` contient `valider_pret()`), `app/routes/*.php` = les routes d'une partie. Le demarrage de Mendrika charge le code de Mandresy, et toutes les pages partagent `app/views/` et le meme layout. Une route ou une methode de controller fait 3 choses : verifier le droit, appeler le modele / les fonctions, rendre la vue.
 - **Acces a la base** : toujours des requetes preparees via `requete()` / `une_ligne()` / `toutes_lignes()` dans `app/db.php`. Les entiers (LIMIT, OFFSET, id) sont lies en `PDO::PARAM_INT`.
-- **Erreurs** : `page_404()` et `page_erreur()` dans `app/vue.php` affichent une page propre avec le bon code HTTP (404, 403, 410...) et des liens pour repartir, jamais de trace ou de SQL. `Flight::map('notFound')` envoie toute adresse inconnue vers la meme page 404. Un pret d'un autre etudiant repond 404 aussi (pas 403) pour pas dire qu'il existe.
+- **Erreurs** : la page 404 est celle de Mendrika (`introuvable()`, branchee sur `Flight::map('notFound')`). Dans les pages de Mandresy, `page_introuvable()` affiche cette page avec le code 404 et `page_erreur()` fait les pages 403 et 410 (lien expire), jamais de trace ou de SQL. Un pret d'un autre etudiant repond 404 aussi (pas 403) pour pas dire qu'il existe.
 - **Validation** : toujours cote serveur (le html `required` et le js c'est en plus, pour le confort). Les erreurs sont rangees par champ et affichees sous le champ avec `aria-invalid` / `aria-describedby`, la saisie est gardee. Jeton CSRF sur tout les POST, et un jeton a usage unique par formulaire pour qu'un double clic cree pas deux prets.
 - **Fusion du 08/12** : 8 conflits (schema, seed, init, index.php, app.js, .htaccess, .gitignore, db.php) resolus en gardant les deux codes. Une seule connexion (`Flight::db()` = `db()`), une seule session, un seul layout, e() et flash() communs dans `app/helpers.php`. Detail dans `docs/journal.md`.
 
@@ -166,19 +166,19 @@ A la fusion du 08/12, Mandresy avait aussi une fiche adherent et une desactivati
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Inscription | [ ] | … | ETU 1 (prevu) |
-| Connexion avec mot de passe haché | [x] | 07/12/2026 | ETU 2 (version simple pour avancer, a relire par ETU 1) + limite de tentatives, mot de passe oublie et verification d'email (ETU 2) |
-| Déconnexion | [x] | 07/12/2026 | ETU 2 (en POST avec jeton csrf) |
+| Connexion avec mot de passe haché | [ ] | … | ETU 1 (a faire). ETU 2 a fait la limite de tentatives, le mot de passe oublie et la verification d'email, prets a etre appeles par sa page (mode d'emploi en haut de `app/routes/auth.php`) |
+| Déconnexion | [ ] | … | ETU 1 (a faire) |
 | Protection des pages selon le rôle | [x] | 07/12/2026 | ETU 2 (`exiger_connexion()`, menu selon le role) |
 | Contrôle des droits sur chaque route | [x] | 07/12/2026 | ETU 2 (`exiger_droit()` + `peut()` dans `app/autorisation.php`, tableau route / role dans `docs/journal.md`) |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
 - Connecte comme Hery (etudiant), on ouvre `/emprunts/1` (son pret) -> 200. On change l'adresse en `/emprunts/2` (pret de Lalaina) -> **404**, et la page contient ni le nom de Lalaina ni le titre du livre. On repond 404 et pas 403 expres, pour pas confirmer que le pret existe.
-- Toutes les pages protegees ouvertes sans etre connecte -> redirection vers `/connexion`, puis retour sur la page demandee apres connexion.
+- Toutes les pages protegees ouvertes sans etre connecte -> redirection vers `/connexion`, et l'adresse demandee est gardee en session pour y revenir apres la connexion (le retour lui meme sera fait par la connexion de Mendrika).
 - Chaque role essaie les pages au dessus de son niveau (etudiant sur `/emprunts`, gestionnaire sur `/journal` ou `/livres/2/supprimer`...) -> **403** a chaque fois, meme en tapant l'adresse ou en envoyant le formulaire POST directement.
 - Un champ `role=administrateur` ajoute dans la requete des parametres -> ignore, le role en base change pas.
-- Mauvais mot de passe 5 fois -> connexion refusee meme avec le bon mot de passe pendant 15 minutes pour ce compte depuis cette ip (et 20 essais max par adresse ip tout comptes confondus).
-- Ces tests sont automatiques (`tests/test_01_auth.php`, `tests/test_02_autorisation.php`) et passent tous.
+- Limite de tentatives : apres 5 echecs, `minutes_blocage()` bloque ce compte depuis cette ip pendant 15 minutes (et 20 essais max par adresse ip tout comptes confondus). Teste en appelant les fonctions directement, la page de connexion de Mendrika devra les appeler.
+- Ces tests sont automatiques (`tests/test_01_auth.php`, `tests/test_02_autorisation.php`) et passent, sauf 3 marques « attente » qui ont besoin de la page de connexion.
 
 ---
 
@@ -193,9 +193,9 @@ Pas encore de maquettes dans le depot : on a code directement a partir du plan d
 
 **Décisions de design prises (couleurs, polices, composants) :**
 
-- **Couleurs** : un bleu fonce `#1d4e89` pour les liens et boutons, fond gris tres clair, texte presque noir. Vert / rouge / orange seulement pour les etats (succes, erreur, retard), et jamais tout seuls : toujours une icone + un mot ecrit ("Succes :", "Erreur :", "En retard").
+- **Couleurs** : un bleu fonce `#1d4e89` pour les liens et boutons, fond gris tres clair, texte presque noir. Vert / rouge / orange seulement pour les etats (succes, erreur, retard), et jamais tout seuls : toujours un mot ecrit ("Succès :", "Erreur :", "En retard").
 - **Police** : celle du systeme (`system-ui`, Segoe UI, Roboto), rien a telecharger, la page s'affiche tout de suite.
-- **Composants communs** (`app/views/partials/`) : message (flash), etat vide (une phrase + un lien pour la suite), pagination, page de confirmation pour les actions dangereuses (bouton rouge avec le nom de ce qu'on supprime).
+- **Composants communs** (`app/views/partials/`) : message (`flash.php`, celui de Mendrika), etat vide (une phrase + un lien pour la suite), pagination, page de confirmation pour les actions dangereuses (bouton rouge avec le nom de ce qu'on supprime).
 - **Graphiques du tableau de bord** en SVG fait cote serveur, sans librairie js : courbe pour l'evolution dans le temps, barres horizontales pour comparer les categories. Palette bleu `#257de0` / orange `#f47230` verifiee pour le daltonisme, legende + nom au bout de chaque courbe, et un tableau des chiffres sous chaque graphique.
 - **Retour apres action** : boutons desactives avec "Envoi en cours..." pendant l'envoi, indicateur de chargement si la page met plus de 0,4 s, et message "le serveur ne repond pas" + Reessayer si il est coupe.
 
@@ -212,7 +212,7 @@ La liste des adherents (clients) de Mendrika est dans `dev` depuis la fusion du 
 
 Historique : une branche par fonctionnalite au format `feature/...` comme celles de Mendrika (`feature/mdp-oublie-tentatives`, `feature/tableau-de-bord`, `feature/retour-utilisateur`...), chaque branche = un commit qui commence par ce qui a ete fait ("Ajout de ...", "Modification de ..."), fusionnee dans `dev` avec `--no-ff` pour qu'on voit bien les besoins dans `git log --graph`.
 
-**Adresse du dernier commit :** https://github.com/arontsoaMendrika/Biblio/commit/2753cf924e0fb3efca604e7a95477bcee4419b6f (fusion du travail de Mendrika et de Mandresy, dernier commit de code sur `dev`).
+**Adresse du dernier commit :** https://github.com/arontsoaMendrika/Biblio/commit/66827ea146c4560b9793b4f0b00e8dbf67cdf7ca (retrait des taches de Mendrika faites en version simple, dernier commit de code sur `dev`). Avant : https://github.com/arontsoaMendrika/Biblio/commit/2753cf924e0fb3efca604e7a95477bcee4419b6f (fusion du travail de Mendrika et de Mandresy).
 
 ---
 
@@ -224,6 +224,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 07/12/2026 | (a remplir) | Organisation, depot GitHub, FlightPHP installe, cadrage + choix techniques + droits par role, modele de donnees, `schema.sql` / `seed.sql` / `init.php` (Mendrika). Liste paginee, detail et 404 des adherents sur `feature/adherents-crud` (Mendrika) | Fusionner la branche adherents dans `dev` | Erreur `FOREIGN KEY constraint failed` dans le seed (corrigee), structure du code differente entre nos deux branches |
 | 07/12/2026 | (a remplir) | Mandresy : besoins 1 a 10 (ses parties) chacun sur sa branche : mot de passe oublie + verification d'email + limite de tentatives, droits par route et propriete des prets, menu / fil d'ariane / 404 / plan du site, recherche et filtres, fiche livre avec historique, regles du pret et du retour, suppression avec confirmation + journal, tableau de bord avec graphiques, page parametres, chargement / etats vides / messages. 82 tests automatiques qui passent | Parties de Mendrika : inscription, tri du catalogue, formulaire d'ouvrage, archivage, infos perso et mot de passe, page 500. Maquettes. Revue croisee de chaque besoin | xdebug de WAMP qui plante en ligne de commande (lance avec `php -n`), le code 419 refuse par Flight (on a mis 403) |
+| 08/12/2026 | (a remplir) | Mandresy : retrait des taches de Mendrika faites avant en version simple (connexion / deconnexion, accueil, 404, liste paginee du catalogue, infos de la fiche livre, calculs du tableau de bord, composant des messages). Ses parties a lui sont gardees en fonctions + morceaux de vue a appeler depuis les pages de Mendrika. On remet l'accueil, la 404 et le flash de Mendrika. Tests : 82 ok, 7 en attente de ses pages | Mendrika : connexion, catalogue, fiche, requetes du tableau de bord (voir la ligne du journal du 08/12). Corriger la 404 qui repond 200 | Sans page de connexion on peut plus tester a la main, seulement avec les tests |
 | 08/12/2026 | (a remplir) | Mendrika : passage a la structure du squelette Flight, `vendor/` retire de git, session + messages flash + csrf + BaseController, creation / modification / suppression des adherents, isbn + exemplaires + index + donnees de test (PR 1 a 6). Mandresy : fusion des deux codes dans `dev`, droits et journal sur les pages adherents, tests adaptes au nouveau seed + test d'integration (88 tests ok) | Garder une seule facon de verifier le csrf. Parties de Mendrika toujours a faire (voir ligne du dessus) | 8 conflits a la fusion, deux organisations du code differentes |
 
 ---
@@ -232,8 +233,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | Mendrika (ETU004081) : creation du depot et installation de Flight, modele de donnees et base SQLite (`schema.sql`, `seed.sql`, `init.php`, `docs/modele.md`), connexion PDO, structure du squelette Flight (config, controllers, models), session + flash + csrf (BaseController), crud complet des adherents (liste paginee, fiche, 404, creation, modification, suppression logique), isbn / exemplaires / index et un seed plus complet, nettoyage du depot (`vendor/` hors de git). Pilote des besoins 1, 4, 6, 9 et 10 : reste a faire l'inscription, la connexion "officielle" (relire celle de Mandresy), le tri et la pagination du catalogue, le formulaire d'ouvrage, l'archivage / corbeille, les infos perso et le mot de passe dans Parametres, la gestion centrale des erreurs |
-| Membre 2 | Mandresy (ETU004342) : mot de passe oublie, verification d'email, limite de tentatives (besoin 1) ; controle des droits sur chaque route, propriete des prets, tests de refus d'acces (2) ; menu selon le role, fil d'Ariane, 404, plan du site, test des liens morts (3) ; recherche titre/auteur/ISBN, filtres, etat vide (4) ; fiche livre avec historique et actions selon le role (5) ; regles du pret et du retour, validation, double envoi (6) ; suppression confirmee, desactivation d'adherent, journal des actions (7) ; tableau de bord avec 3 chiffres, periode et graphiques (8) ; preferences, langue, notifications, changement d'email (9) ; chargement, etats vides, messages accessibles (10). Plus les tests automatiques (`tests/`), le README, et la fusion des deux codes dans `dev` (08/12) |
+| Membre 1 | Mendrika (ETU004081) : creation du depot et installation de Flight, modele de donnees et base SQLite (`schema.sql`, `seed.sql`, `init.php`, `docs/modele.md`), connexion PDO, structure du squelette Flight (config, controllers, models), session + flash + csrf (BaseController), crud complet des adherents (liste paginee, fiche, 404, creation, modification, suppression logique), isbn / exemplaires / index et un seed plus complet, nettoyage du depot (`vendor/` hors de git). Pilote des besoins 1, 4, 6, 9 et 10 : reste a faire l'inscription, la connexion / deconnexion, l'accueil, la liste paginee et le tri du catalogue, la fiche livre (infos, exemplaires, dispo), les requetes d'agregation du tableau de bord, le formulaire d'ouvrage, l'archivage / corbeille, les infos perso et le mot de passe dans Parametres, la gestion centrale des erreurs (404 des adresses inconnues qui repond 200, page 500) |
+| Membre 2 | Mandresy (ETU004342) : mot de passe oublie, verification d'email, limite de tentatives (besoin 1) ; controle des droits sur chaque route, propriete des prets, tests de refus d'acces (2) ; menu selon le role, fil d'Ariane, plan du site, test des liens morts (3) ; recherche titre/auteur/ISBN, filtres, etat vide, conservation des filtres (4) ; historique des prets et actions selon le role pour la fiche livre (5) ; regles du pret et du retour, validation, double envoi (6) ; suppression confirmee, desactivation d'adherent, journal des actions (7) ; affichage du tableau de bord : 3 chiffres, selecteur de periode, graphiques, alertes et raccourcis (8) ; preferences, langue, notifications, changement d'email (9) ; chargement, etats vides, messages accessibles (10). Plus les tests automatiques (`tests/`), le README, et la fusion des deux codes dans `dev` (08/12) |
 
 ---
 
@@ -242,12 +243,12 @@ Une ligne par séance de travail.
 **Points réussis :**
 - Chaque besoin a sa branche et son commit, on voit bien qui a fait quoi dans l'historique.
 - Les droits sont verifies cote serveur sur chaque route, pas juste en cachant les liens, et c'est teste automatiquement pour chaque role.
-- Les chiffres du tableau de bord et la liste des prets utilisent la meme definition de "en retard", donc ils se contredisent pas (verifie avec un gros jeu de 3500 prets).
-- 88 tests qui tournent en 40 secondes avec `php tests/run.php`, ca nous a evite plusieurs regressions quand on touchait au layout, et ca a permis de verifier la fusion des deux codes.
+- La definition de "en retard" est a un seul endroit (`SQL_STATUT_EMPRUNT`, utilisee par la liste des prets), les requetes du tableau de bord de Mendrika devront s'en servir pour que les totaux collent.
+- 82 tests qui tournent en moins de 20 secondes avec `php tests/run.php` (+ 7 en attente des pages de Mendrika), ca nous a evite plusieurs regressions quand on touchait au layout, et ca a permis de verifier la fusion des deux codes.
 
 **Difficultés principales du projet :**
 - Se coordonner sur l'organisation du code : on a commence chacun de notre cote avec une structure differente (squelette avec controllers d'un cote, fonctions + `app/routes/` de l'autre). La fusion a donne 8 conflits et des pages en double (fiche et suppression d'un adherent). On aurait du fixer la structure ensemble avant de coder.
-- Certaines parties de Mandresy dependaient de parties pas encore faites par Mendrika (connexion, catalogue) : elles ont ete faites en version simple, a relire.
+- Certaines parties de Mandresy dependaient de parties pas encore faites par Mendrika (connexion, catalogue, fiche, calculs du tableau de bord). Mandresy les avait faites en version simple pour avancer, puis on les a enlevees le 08/12 pour que chacun fasse ses propres taches : il a fallu decouper ses parties en fonctions et morceaux de vue, et les tester sans les pages.
 - Les petits details qui prennent du temps : un message qui part trop vite, un chargement qui tourne sans fin, une couleur seule pour dire "erreur", les accents dans la recherche (on a ajoute une fonction `sans_accents` a SQLite).
 
 **Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :**

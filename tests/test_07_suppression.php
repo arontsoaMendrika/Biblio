@@ -43,11 +43,7 @@ test('seul l\'administrateur peut supprimer (gestionnaire et etudiant refuses)',
     }
     verifier_egal(303, (new Navigateur())->post("/livres/$id/supprimer", ['confirmer' => 'oui'])->code, 'visiteur renvoye a la connexion');
     verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'toujours la');
-    verifier(!str_contains((function () {
-        $n = new Navigateur();
-        $n->connecter('gestion@biblio.example');
-        return $n->get('/livres/3')->corps;
-    })(), '/supprimer'), 'le bouton n\'est pas montre au gestionnaire');
+    // le bouton cache au gestionnaire est verifie dans test_05 (morceau livres/_actions)
 });
 
 test('un livre avec un pret en cours ne peut pas etre supprime', function () {
@@ -76,7 +72,7 @@ test('suppression definitive d\'un livre jamais prete + ligne dans le journal', 
     verifier_egal(303, $r->code, 'code');
     verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'livre supprime');
     verifier($n->get($r->redirigeVers())->contient('a ete supprime definitivement'), 'message de succes');
-    verifier_egal(404, $n->get("/livres/$id")->code, 'la fiche donne 404');
+    verifier_egal(404, $n->get("/livres/$id/supprimer")->code, 'le livre n\'existe plus : 404');
 
     $ligne = sql('SELECT * FROM journal_actions ORDER BY id DESC LIMIT 1')[0];
     verifier_egal('suppression_definitive', $ligne['action'], 'action');

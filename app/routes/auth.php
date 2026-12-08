@@ -1,11 +1,15 @@
 <?php
-// Connexion / deconnexion (version simple pour brancher la limite de tentatives,
-// l'inscription reste a Mendrika), mot de passe oublie et verification d'email.
-
-// hash bidon : quand l'email existe pas on fait quand meme un password_verify,
-// comme ca la reponse prend le meme temps et on devine pas si le compte existe
-const HASH_FACTICE = '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG';
-const MESSAGE_CONNEXION_REFUSEE = 'Email ou mot de passe incorrect.';
+// Besoin 1, partie Mandresy : mot de passe oublie et verification d'email.
+//
+// La connexion / deconnexion (et l'inscription) sont a Mendrika. Pour que la limite de
+// tentatives et la verification d'email marchent, son POST /connexion doit appeler :
+//   - minutes_blocage($email, ip_client()) avant de regarder le mot de passe (> 0 = refuser, code 429)
+//   - noter_echec($email, ip_client()) quand l'email ou le mot de passe est faux
+//     (meme message dans les deux cas, pour ne pas dire si le compte existe)
+//   - envoyer_verification_email($u) et refuser si utilisateurs.email_verifie = 0
+//   - effacer_echecs($email, ip_client()) quand c'est bon
+// Ensuite la page met l'id dans $_SESSION['utilisateur_id'] (c'est ce que lit utilisateur_courant())
+// et renvoie vers $_SESSION['apres_connexion'] si il existe (rempli par exiger_connexion()).
 
 function ariane_connexion(?string $derniere = null): array
 {
@@ -15,65 +19,6 @@ function ariane_connexion(?string $derniere = null): array
     }
     return $ariane;
 }
-
-Flight::route('GET /connexion', function () {
-    if (utilisateur_courant()) {
-        rediriger('/');
-    }
-    rendre('auth/connexion', ['titre' => 'Connexion', 'ariane' => ariane_connexion(), 'email' => '', 'erreur' => null]);
-});
-
-Flight::route('POST /connexion', function () {
-    verifier_csrf();
-    $email = normaliser_email((string) entree('email'));
-    $mdp = (string) (Flight::request()->data->mot_de_passe ?? '');
-    $ip = ip_client();
-    $vue = ['titre' => 'Connexion', 'ariane' => ariane_connexion(), 'email' => $email];
-
-    $attente = minutes_blocage($email, $ip);
-    if ($attente > 0) {
-        rendre('auth/connexion', $vue + [
-            'erreur' => "Trop de tentatives de connexion. Reessayez dans $attente minute" . ($attente > 1 ? 's' : '') . '.',
-        ], 429);
-        return;
-    }
-
-    $u = une_ligne('SELECT id, email, mot_de_passe, email_verifie FROM utilisateurs WHERE email = :e', ['e' => $email]);
-    $motDePasseOk = password_verify($mdp, $u['mot_de_passe'] ?? HASH_FACTICE);
-
-    if (!$u || !$motDePasseOk) {
-        noter_echec($email, $ip);
-        rendre('auth/connexion', $vue + ['erreur' => MESSAGE_CONNEXION_REFUSEE], 401);
-        return;
-    }
-
-    if (!(int) $u['email_verifie']) {
-        envoyer_verification_email($u);
-        rendre('auth/connexion', $vue + [
-            'erreur' => "Votre adresse email n'est pas encore confirmee. Un nouveau lien vient de vous etre envoye.",
-        ], 403);
-        return;
-    }
-
-    if (password_needs_rehash($u['mot_de_passe'], PASSWORD_DEFAULT)) {
-        requete('UPDATE utilisateurs SET mot_de_passe = :h WHERE id = :id', ['h' => password_hash($mdp, PASSWORD_DEFAULT), 'id' => $u['id']]);
-    }
-
-    effacer_echecs($email, $ip);
-    $apres = $_SESSION['apres_connexion'] ?? '/';
-    unset($_SESSION['apres_connexion']);
-    ouvrir_session($u);
-    flash('succes', 'Vous etes connecte.');
-    // on redirige seulement vers une adresse interne
-    rediriger(str_starts_with($apres, '/') && !str_starts_with($apres, '//') ? $apres : '/');
-});
-
-Flight::route('POST /deconnexion', function () {
-    verifier_csrf();
-    fermer_session();
-    flash('succes', 'Vous etes deconnecte. A bientot !');
-    rediriger('/');
-});
 
 // ---------- mot de passe oublie ----------
 

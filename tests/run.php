@@ -49,8 +49,10 @@ if (!is_file($configApp)) {
 }
 
 $port = port_libre();
+@mkdir("$dossier/sessions");
 $env = [
     'BIBLIO_DB' => "$dossier/test.sqlite",
+    'BIBLIO_SESSIONS' => "$dossier/sessions", // les tests y ouvrent les sessions (voir Navigateur::connecter)
     'BIBLIO_MAIL_LOG' => "$dossier/mails.log",
     'BIBLIO_DEBUG' => '1',
     'BIBLIO_URL' => "http://127.0.0.1:$port",
@@ -61,13 +63,14 @@ foreach ($env as $nom => $valeur) {
 }
 $envProcessus = $env + getenv();
 
-function lancer_php(array $arguments, array $env, string $dossier): void
+function lancer_php(array $arguments, array $env, string $dossier): string
 {
     $proc = proc_open(array_merge([PHP_BINARY], options_php(), $arguments), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dossier, $env);
     $sortie = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
     if (proc_close($proc) !== 0) {
         throw new RuntimeException("echec de php " . implode(' ', $arguments) . " :\n$sortie");
     }
+    return $sortie;
 }
 
 // remet la base de test a zero (appele avant chaque fichier de test)
@@ -92,8 +95,23 @@ function lancer_script(string $nom): void
     lancer_php(["$racine/scripts/$nom"], $envProcessus, $racine);
 }
 
+// execute du code php avec les fonctions de l'appli chargees (app/bootstrap.php) et la base de test,
+// et renvoie ce qu'il affiche. Sert a tester les morceaux de Mandresy qui seront appeles
+// par les pages de Mendrika pas encore faites (connexion, catalogue, fiche).
+function executer_app(string $code): string
+{
+    global $racine, $envProcessus, $dossier;
+    $script = "$dossier/code-" . bin2hex(random_bytes(4)) . '.php';
+    file_put_contents($script, "<?php\nrequire " . var_export("$racine/app/bootstrap.php", true) . ";\n$code\n");
+    try {
+        return lancer_php([$script], $envProcessus, $racine);
+    } finally {
+        unlink($script);
+    }
+}
+
 $serveur = proc_open(
-    array_merge([PHP_BINARY], options_php(), ['-S', "127.0.0.1:$port", '-t', "$racine/public", "$racine/public/index.php"]),
+    array_merge([PHP_BINARY], options_php(), ['-d', "session.save_path=$dossier/sessions", '-S', "127.0.0.1:$port", '-t', "$racine/public", "$racine/public/index.php"]),
     [0 => ['pipe', 'r'], 1 => ['file', "$dossier/serveur.log", 'a'], 2 => ['file', "$dossier/serveur.log", 'a']],
     $pipes,
     $racine,
@@ -131,7 +149,8 @@ try {
 
 $duree = round(microtime(true) - $debut, 1);
 $nbEchecs = count($GLOBALS['echecs']);
-echo "\n{$GLOBALS['nb_ok']} test(s) ok, $nbEchecs echec(s) en {$duree}s\n";
+$nbAttente = count($GLOBALS['attente']);
+echo "\n{$GLOBALS['nb_ok']} test(s) ok, $nbEchecs echec(s), $nbAttente en attente des pages de Mendrika, en {$duree}s\n";
 if ($nbEchecs > 0) {
     echo "Journal du serveur : $dossier/serveur.log\n";
 }

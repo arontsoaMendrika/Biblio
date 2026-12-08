@@ -365,21 +365,6 @@
         majHorsLigne();
     }
 
-    // ---------- messages : ils restent jusqu'a ce qu'on les ferme (besoin 10) ----------
-    document.querySelectorAll('[data-fermer]').forEach(function (bouton) {
-        bouton.hidden = false;
-        bouton.addEventListener('click', function () {
-            var message = bouton.closest('.flash');
-            if (message) {
-                message.remove();
-            }
-            var main = document.getElementById('contenu');
-            if (main) {
-                main.focus();
-            }
-        });
-    });
-
     // le resume d'erreurs du serveur prend le focus pour etre lu tout de suite
     var resume = document.getElementById('resume-erreurs');
     if (resume) {

@@ -1,5 +1,9 @@
-<h1>Catalogue</h1>
-
+<?php
+// Formulaire de recherche et de filtres du catalogue (besoin 4, Mandresy).
+// A inclure dans la page catalogue de Mendrika : vue('livres/_filtres', ['f' => $f, 'categories' => toutes_categories()])
+// Recherche "en direct" (app.js) : seulement si sa page met la liste dans <div id="resultats">
+// et renvoie juste cette zone quand l'adresse contient partiel=1. Sinon le formulaire marche normalement (GET).
+?>
 <form id="form-catalogue" class="filtres carte" method="get" action="<?= e(url('/livres')) ?>" role="search" data-recherche-live data-cible="resultats">
     <div class="champ champ-recherche">
         <label for="q">Titre, auteur ou ISBN</label>
@@ -25,7 +29,3 @@
         <?php endif; ?>
     </div>
 </form>
-
-<div id="resultats" aria-live="polite">
-    <?= vue('livres/_resultats', get_defined_vars()) ?>
-</div>

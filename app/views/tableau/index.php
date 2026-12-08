@@ -1,10 +1,10 @@
 <?php
+// $chiffres, $evolution et $categories viennent des requetes d'agregation de Mendrika :
+// null tant qu'elles n'existent pas (voir app/routes/tableau.php), la partie concernee est alors cachee.
 $c = $chiffres;
 $aJour = $p['au'] === $aujourdhui; // les listes montrent la situation d'aujourd'hui
 $auLe = 'au ' . date_fr($p['au']);
 $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
-$g = $evolution['granularite'];
-$tranches = $evolution['tranches'];
 ?>
 <div class="entete-page">
     <h1>Tableau de bord</h1>
@@ -33,6 +33,14 @@ $tranches = $evolution['tranches'];
     </div>
 </form>
 
+<?php if ($c === null || $evolution === null || $categories === null): ?>
+    <?= vue('partials/vide', [
+        'titre' => 'Une partie des chiffres et des graphiques n\'est pas encore disponible.',
+        'texte' => 'Les calculs sur les ouvrages et les prets ne sont pas encore branches. Les alertes et les raccourcis plus bas marchent deja.',
+    ]) ?>
+<?php endif; ?>
+
+<?php if ($c !== null): ?>
 <!-- les 3 chiffres prioritaires, visibles sans defiler -->
 <section class="tuiles" aria-label="Chiffres principaux">
     <article class="tuile">
@@ -67,8 +75,12 @@ $tranches = $evolution['tranches'];
         <p class="tuile-source"><?= e($surPeriode) ?> · dont <?= nombre($c['retours_tardifs']) ?> rendu<?= $c['retours_tardifs'] > 1 ? 's' : '' ?> en retard · source : table emprunts</p>
     </article>
 </section>
+<?php endif; ?>
 
+<?php if ($evolution !== null || $categories !== null): ?>
 <div class="graphiques">
+    <?php if ($evolution !== null): ?>
+    <?php $g = $evolution['granularite']; $tranches = $evolution['tranches']; ?>
     <section class="carte viz">
         <h2>Prets et retards, par <?= e($g) ?></h2>
         <p class="aide">Prets comptes a la date d'emprunt, retards comptes a la date ou le livre devait etre rendu (rendu en retard ou toujours pas rendu).</p>
@@ -104,7 +116,9 @@ $tranches = $evolution['tranches'];
             </table>
         </details>
     </section>
+    <?php endif; ?>
 
+    <?php if ($categories !== null): ?>
     <section class="carte viz">
         <h2>Prets par categorie sur la periode</h2>
         <?= svg_barres('barres', "Nombre de prets par categorie $surPeriode", array_map(fn($l) => ['libelle' => $l['categorie'], 'valeur' => $l['nb']], $categories)) ?>
@@ -120,7 +134,9 @@ $tranches = $evolution['tranches'];
             </table>
         </details>
     </section>
+    <?php endif; ?>
 </div>
+<?php endif; ?>
 
 <div class="alertes">
     <section class="carte">

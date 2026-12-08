@@ -42,6 +42,8 @@ php -S localhost:8000 -t public public/index.php
 
 Puis ouvrir http://localhost:8000. Avec WAMP on peut aussi pointer un virtual host sur le dossier `public/` (le `.htaccess` renvoie tout vers `index.php`).
 
+> Etat au 08/12 : la connexion, l'accueil, le catalogue, la fiche livre, la page 404 et les calculs du tableau de bord sont a Mendrika et pas encore faits. Tant que la page `/connexion` existe pas on peut pas se connecter depuis le site, donc les pages de Mandresy (prets, tableau de bord, parametres...) se testent avec `php tests/run.php` (voir Tests).
+
 > Tracy (la barre de debug en bas de page, en local) est dans les dependances de dev : si on fait `composer install --no-dev` le site marche quand meme, juste sans la barre.
 
 > Chez nous le php de WAMP charge xdebug qui plante en ligne de commande. Si ca arrive, lancer avec `php -n -d extension=pdo_sqlite -d extension=mbstring -d extension=openssl ...` (avec `-d extension_dir=...` qui pointe vers le dossier `ext` de php).
@@ -56,7 +58,7 @@ Mot de passe pour tous : `Biblio2026!`
 | `gestion@biblio.example` | gestionnaire (bibliothecaire) | prets, retours, adherents (liste, ajout, modif), tableau de bord |
 | `hery@univ.example` | utilisateur (etudiant) | a un pret en cours |
 | `lalaina@univ.example` | utilisateur (etudiant) | a un pret en retard |
-| `fanja@univ.example` | utilisateur (etudiant) | email pas encore verifie, la connexion renvoie un lien |
+| `fanja@univ.example` | utilisateur (etudiant) | email pas encore verifie : la connexion (Mendrika) doit lui renvoyer un lien |
 
 ### Les mails
 
@@ -93,6 +95,11 @@ php tests/run.php prets      # seulement les fichiers dont le nom contient "pret
 
 Le script lance un serveur php sur un port libre avec une base de test a part (la vraie base est pas touchee), la remet a zero avant chaque fichier, puis joue les scenarios avec un petit navigateur en curl (cookies + jeton csrf). Il y a un fichier de test par besoin dans `tests/`, plus `test_11_integration.php` pour les pages adherents de Mendrika (layout commun, droits, csrf, CSP).
 
+En attendant les pages de Mendrika :
+- les tests se connectent en ouvrant la session directement (`Navigateur::connecter()` ecrit un fichier de session avec `utilisateur_id`, comme le fera sa connexion) ;
+- les morceaux de Mandresy que ses pages vont appeler (limite de tentatives, filtres du catalogue, historique de la fiche, affichage du tableau de bord) sont testes en les appelant directement avec `executer_app()` ;
+- les tests qui ont vraiment besoin de ses pages sont affiches « attente » avec la raison, ils sont ni ok ni en echec.
+
 ## Arborescence
 
 ```
@@ -103,11 +110,12 @@ Biblio/
 │   ├── helpers.php          <- e(), flash(), csrf : communs a tout le code
 │   ├── bootstrap.php        <- (Mandresy) charge les fonctions par sujet et les routes ci dessous
 │   ├── config.php, db.php   <- .env et connexion PDO (compte les requetes), aussi utilisee par Flight::db()
-│   ├── vue.php              <- rendu avec le layout, erreurs 403/404, csrf, erreurs de formulaire
+│   ├── vue.php              <- rendu avec le layout, erreurs 403/410 (la 404 est celle de Mendrika), csrf, erreurs de formulaire
 │   ├── auth.php, autorisation.php, navigation.php
 │   ├── livres.php, emprunts.php, journal.php, stats.php, graphiques.php, ...
-│   ├── routes/              <- (Mandresy) un fichier de routes par partie (auth, livres, emprunts...)
-│   └── views/               <- toutes les pages (layout.php commun + un dossier par partie + partials/)
+│   ├── routes/              <- (Mandresy) un fichier de routes par partie (mot de passe oublie, prets, suppression, tableau de bord...)
+│   └── views/               <- toutes les pages (layout.php commun + un dossier par partie + partials/).
+│                               views/livres/_*.php = morceaux de Mandresy pour le catalogue et la fiche de Mendrika
 ├── public/                  <- index.php, css/ (app.css + style.css), js/ (seul dossier expose)
 ├── database/                <- schema.sql, seed.sql, init.php, gros_jeu.php
 ├── scripts/rappels.php

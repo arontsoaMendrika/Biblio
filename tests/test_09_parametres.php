@@ -12,21 +12,23 @@ test('une seule page Parametres regroupe les reglages, le role n\'y est pas modi
     verifier(!str_contains($r->corps, 'name="role"'), 'aucun champ role');
 });
 
-test('les preferences sont gardees en base et retrouvees apres reconnexion', function () {
+test('les preferences sont gardees en base et retrouvees dans une nouvelle session', function () {
     $n = new Navigateur();
     $n->connecter('hery@univ.example');
     $r = $n->post('/parametres/preferences', ['langue' => 'en', 'par_page' => '10']);
     verifier_egal(303, $r->code, 'enregistrement');
-    $n->post('/deconnexion');
 
-    $n2 = new Navigateur();
+    $n2 = new Navigateur(); // une autre session, comme apres une reconnexion
     $n2->connecter('hery@univ.example');
-    $accueil = $n2->get('/');
-    verifier(str_contains($accueil->corps, '<html lang="en">'), 'langue gardee');
-    verifier($accueil->contient('Catalog') && $accueil->contient('My loans') && $accueil->contient('Log out'), 'menu en anglais');
-    // gros jeu pour avoir plusieurs pages
-    ajouter_gros_jeu();
-    $liste = $n2->get('/livres');
+    $page = $n2->get('/parametres');
+    verifier(str_contains($page->corps, '<html lang="en">'), 'langue gardee');
+    verifier($page->contient('Catalog') && $page->contient('My loans') && $page->contient('Log out'), 'menu en anglais');
+
+    // le nombre de lignes par page sert aux listes (prets, journal, et le catalogue de Mendrika avec par_page())
+    $g = new Navigateur();
+    $g->connecter('gestion@biblio.example');
+    $g->post('/parametres/preferences', ['langue' => 'fr', 'par_page' => '10']);
+    $liste = $g->get('/emprunts', ['statut' => 'tous']);
     verifier_egal(11, substr_count($liste->corps, '<tr>'), '10 lignes par page (+ l\'entete)');
 });
 
@@ -88,15 +90,14 @@ test('la nouvelle adresse n\'est active qu\'apres verification', function () {
     verifier($n->get('/parametres')->contient('En attente de confirmation : hery.nouveau@univ.example'), 'affiche en attente');
     verifier(dernier_mail_pour('hery@univ.example') !== null, 'l\'ancienne adresse est prevenue');
 
-    // avant de cliquer : la nouvelle adresse ne marche pas, l'ancienne oui
-    verifier_egal(401, (new Navigateur())->post('/connexion', ['email' => 'hery.nouveau@univ.example', 'mot_de_passe' => 'Biblio2026!'])->code, 'nouvelle pas encore active');
-    (new Navigateur())->connecter('hery@univ.example');
+    // avant de cliquer : le compte garde l'ancienne adresse (c'est elle qui sert a se connecter)
+    verifier_egal('hery@univ.example', sql_valeur('SELECT email FROM utilisateurs WHERE adherent_id = 1'), 'ancienne adresse toujours active');
+    verifier_egal(0, (int) sql_valeur("SELECT COUNT(*) FROM utilisateurs WHERE email = 'hery.nouveau@univ.example'"), 'nouvelle pas encore active');
 
     $lien = parse_url(dernier_mail_pour('hery.nouveau@univ.example')['lien'], PHP_URL_PATH);
     $n->get($lien);
     $n->post($lien);
     verifier_egal('hery.nouveau@univ.example', sql_valeur('SELECT email FROM utilisateurs WHERE adherent_id = 1'), 'email change');
     verifier(sql_valeur('SELECT email_en_attente FROM utilisateurs WHERE adherent_id = 1') === null, 'plus rien en attente');
-    (new Navigateur())->connecter('hery.nouveau@univ.example');
-    verifier_egal(401, (new Navigateur())->post('/connexion', ['email' => 'hery@univ.example', 'mot_de_passe' => 'Biblio2026!'])->code, 'ancienne adresse desactivee');
+    verifier_egal(0, (int) sql_valeur("SELECT COUNT(*) FROM utilisateurs WHERE email = 'hery@univ.example'"), 'ancienne adresse desactivee');
 });
