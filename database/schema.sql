@@ -14,6 +14,8 @@ CREATE TABLE livres (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   titre TEXT NOT NULL,
   annee INTEGER,
+  isbn TEXT UNIQUE,
+  exemplaires INTEGER NOT NULL DEFAULT 1 CHECK (exemplaires >= 0),
   auteur_id INTEGER NOT NULL REFERENCES auteurs(id),
   categorie_id INTEGER NOT NULL REFERENCES categories(id)
 );
@@ -46,3 +48,6 @@ CREATE TABLE emprunts (
   date_retour_prevue TEXT NOT NULL,
   date_retour_effective TEXT
 );
+
+CREATE INDEX idx_emprunts_adherent ON emprunts(adherent_id);
+CREATE INDEX idx_emprunts_livre_retour ON emprunts(livre_id, date_retour_effective);
