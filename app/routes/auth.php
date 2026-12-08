@@ -20,6 +20,101 @@ function ariane_connexion(?string $derniere = null): array
     return $ariane;
 }
 
+function rendre_formulaire_connexion(array $donnees = [], array $erreurs = [], int $code = 200): void
+{
+    rendre('auth/connexion', [
+        'titre' => 'Connexion',
+        'ariane' => ariane_connexion(),
+        'email' => $donnees['email'] ?? '',
+        'erreurs' => $erreurs,
+    ], $code);
+}
+
+// ---------- connexion et deconnexion ----------
+
+Flight::route('GET /connexion', function () {
+    if (utilisateur_courant() !== null) {
+        rediriger('/');
+    }
+    rendre_formulaire_connexion();
+});
+
+Flight::route('POST /connexion', function () {
+    verifier_csrf();
+
+    $email = normaliser_email((string) entree('email'));
+    // Ne pas appliquer trim() au mot de passe : les espaces peuvent en faire partie.
+    $motDePasse = (string) (Flight::request()->data->mot_de_passe ?? '');
+    $donnees = ['email' => $email];
+    $erreurs = [];
+
+    if ($email === '') {
+        $erreurs['email'] = 'Saisissez votre adresse email.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $erreurs['email'] = 'Saisissez une adresse email valide.';
+    }
+    if ($motDePasse === '') {
+        $erreurs['mot_de_passe'] = 'Saisissez votre mot de passe.';
+    }
+
+    if ($erreurs !== []) {
+        rendre_formulaire_connexion($donnees, $erreurs, 422);
+        return;
+    }
+
+    $ip = ip_client();
+    $attente = minutes_blocage($email, $ip);
+    if ($attente > 0) {
+        rendre_formulaire_connexion($donnees, [
+            'identifiants' => "Trop de tentatives. Réessayez dans $attente minute(s).",
+        ], 429);
+        return;
+    }
+
+    $utilisateur = une_ligne(
+        'SELECT * FROM utilisateurs WHERE email = :email',
+        ['email' => $email]
+    );
+
+    if ($utilisateur === null || !password_verify($motDePasse, $utilisateur['mot_de_passe'])) {
+        noter_echec($email, $ip);
+        rendre_formulaire_connexion($donnees, [
+            'identifiants' => 'Adresse email ou mot de passe incorrect.',
+        ], 422);
+        return;
+    }
+
+    if ((int) $utilisateur['email_verifie'] !== 1) {
+        envoyer_verification_email($utilisateur);
+        flash('info', 'Confirmez votre adresse email. Un nouveau lien vient d’être envoyé.');
+        rediriger('/connexion');
+    }
+
+    effacer_echecs($email, $ip);
+    session_regenerate_id(true);
+    $_SESSION['utilisateur_id'] = (int) $utilisateur['id'];
+
+    $destination = $_SESSION['apres_connexion'] ?? '/';
+    unset($_SESSION['apres_connexion']);
+    if (!is_string($destination)
+        || !str_starts_with($destination, '/')
+        || str_starts_with($destination, '//')
+        || str_contains($destination, '\\')
+        || preg_match('/[\r\n]/', $destination)) {
+        $destination = '/';
+    }
+
+    rediriger($destination);
+});
+
+Flight::route('POST /deconnexion', function () {
+    verifier_csrf();
+    $_SESSION = [];
+    session_regenerate_id(true);
+    flash('succes', 'Vous êtes déconnecté.');
+    rediriger('/');
+});
+
 // ---------- mot de passe oublie ----------
 
 Flight::route('GET /mot-de-passe-oublie', function () {

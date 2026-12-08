@@ -241,17 +241,5 @@ main:focus { outline: none; }
 .etat-vide p { margin: 0 0 .3rem; }
 .etat-vide-liens { margin: .3rem 0 0; padding-left: 1.1rem; }
 
-/* chargement */
-.chargement {
-    position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 50;
-    display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; max-width: 92vw;
-    background: #fff; border: 1px solid var(--bord); border-left: 6px solid var(--bleu);
-    border-radius: var(--rayon); padding: .6rem 1rem; box-shadow: 0 4px 16px rgba(0,0,0,.15);
-}
-.chargement.en-erreur { border-left-color: var(--rouge); }
-.chargement.en-erreur .roue { display: none; }
-.roue { width: 18px; height: 18px; border: 3px solid var(--bleu-clair); border-top-color: var(--bleu); border-radius: 50%; animation: tourner .8s linear infinite; }
-@keyframes tourner { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .roue { animation: none; border-top-color: var(--bleu); } }
 .etat-recherche { margin: 0; color: var(--gris); font-size: .9rem; min-height: 1.2em; width: 100%; }
 .bandeau-hors-ligne { background: #fff8c5; border-bottom: 2px solid var(--orange); padding: .6rem 1.5rem; font-weight: 600; }

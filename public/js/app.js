@@ -215,110 +215,8 @@
         });
     }
 
-    // ---------- indicateur de chargement (besoin 10) ----------
-    // - il apparait seulement si ca dure plus de 400 ms (sinon ca clignote pour rien)
-    // - avant de quitter la page on verifie que le serveur repond (/ping) : si il est
-    //   coupe on reste sur la page avec un message clair et un bouton Reessayer
-    // - delai maximum de 10 s, ensuite message + Reessayer (pas de chargement sans fin)
-    var DELAI_AFFICHAGE = 400;
-    var DELAI_MAX_PAGE = 10000;
-    var DELAI_PING = 4000;
-    var zone = document.getElementById('chargement');
-    var texteZone = zone ? zone.querySelector('.chargement-texte') : null;
-    var minuteurAffichage = null;
-    var minuteurMax = null;
-    var actionEnCours = null;
-
-    function boutonsZone(visibles) {
-        zone.querySelectorAll('[data-reessayer], [data-annuler-chargement]').forEach(function (b) {
-            b.hidden = !visibles;
-        });
-    }
-
-    function montrerChargement(action) {
-        actionEnCours = action;
-        clearTimeout(minuteurAffichage);
-        clearTimeout(minuteurMax);
-        minuteurAffichage = setTimeout(function () {
-            zone.hidden = false;
-            zone.classList.remove('en-erreur');
-            texteZone.textContent = 'Chargement...';
-            boutonsZone(false);
-        }, DELAI_AFFICHAGE);
-        minuteurMax = setTimeout(function () {
-            probleme('Le serveur met trop de temps a repondre.');
-        }, DELAI_MAX_PAGE);
-    }
-
-    function cacherChargement() {
-        clearTimeout(minuteurAffichage);
-        clearTimeout(minuteurMax);
-        if (zone) {
-            zone.hidden = true;
-        }
-    }
-
-    function probleme(message) {
-        clearTimeout(minuteurAffichage);
-        clearTimeout(minuteurMax);
-        zone.hidden = false;
-        zone.classList.add('en-erreur');
-        texteZone.textContent = '✖ Erreur : ' + message + ' Verifiez votre connexion puis cliquez sur Reessayer.';
-        boutonsZone(true);
-        reactiverFormulaires();
-        zone.querySelector('[data-reessayer]').focus();
-    }
-
-    function verifierServeur() {
-        var controleur = new AbortController();
-        var minuteur = setTimeout(function () { controleur.abort(); }, DELAI_PING);
-        return fetch(zone.dataset.ping, { cache: 'no-store', credentials: 'same-origin', signal: controleur.signal })
-            .then(function (rep) { return rep.status === 204 || rep.ok; })
-            .catch(function () { return false; })
-            .finally(function () { clearTimeout(minuteur); });
-    }
-
-    function lancer(action) {
-        montrerChargement(action);
-        verifierServeur().then(function (ok) {
-            if (ok) {
-                action();
-            } else {
-                probleme('le serveur ne repond pas (il est peut-etre arrete, ou la connexion est coupee).');
-            }
-        });
-    }
-
-    var chargementActif = zone && window.fetch && window.AbortController && zone.dataset.ping;
-
-    if (chargementActif) {
-        zone.querySelector('[data-reessayer]').addEventListener('click', function () {
-            if (actionEnCours) {
-                lancer(actionEnCours);
-            }
-        });
-        zone.querySelector('[data-annuler-chargement]').addEventListener('click', cacherChargement);
-
-        // liens internes
-        document.addEventListener('click', function (ev) {
-            var a = ev.target.closest ? ev.target.closest('a[href]') : null;
-            if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
-                return;
-            }
-            if ((a.target && a.target !== '_self') || a.hasAttribute('download') || a.origin !== location.origin) {
-                return;
-            }
-            if (a.hash && a.pathname === location.pathname && a.search === location.search) {
-                return; // simple ancre dans la page
-            }
-            ev.preventDefault();
-            lancer(function () { location.href = a.href; });
-        });
-    }
-
     window.addEventListener('pageshow', function () {
-        // retour avec le bouton "precedent" : on enleve le chargement et on reactive les boutons
-        cacherChargement();
+        // le bouton precedent restaure les boutons des formulaires
         reactiverFormulaires();
     });
 
@@ -344,12 +242,6 @@
                 b.textContent = b.getAttribute('data-chargement') || 'Envoi en cours...';
                 // desactive juste apres, pour que le navigateur envoie quand meme le formulaire
                 setTimeout(function () { b.disabled = true; }, 0);
-            });
-        }
-        if (chargementActif) {
-            ev.preventDefault();
-            lancer(function () {
-                HTMLFormElement.prototype.submit.call(form); // ne redeclenche pas l'evenement submit
             });
         }
     });
