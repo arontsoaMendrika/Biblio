@@ -24,3 +24,6 @@
     .actions { display: flex; gap: 12px; flex-wrap: wrap; }
     .actions-ligne a { margin-right: 10px; }
     .fil { color: #555; font-size: .9rem; }
+    .filtres { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .champ small { display: block; color: #555; margin-top: .25rem; }
+
