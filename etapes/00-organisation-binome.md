@@ -35,7 +35,9 @@ Les emprunts et retours de livres sont à cadrer ensemble dans `docs/00-cadrage.
 - [x] Une branche par besoin : `besoin-01-auth`, `besoin-02-autorisation`, etc.
 - [ ] Chaque besoin termine par une revue de code par l'autre personne avant fusion
 
-> Note Mandresy : on travaille sur `dev` (branche d'integration), chaque besoin a sa branche `besoin-0X-...` qui part de `dev` et revient dans `dev`. `main` on y touche pas tant que la verification finale est pas faite. La protection de `main` sur GitHub reste a activer par Mendrika (c'est elle la proprietaire du depot).
+> Note Mandresy : on travaille sur `dev` (branche d'integration), chaque fonctionnalite a sa branche `feature/...` (meme nommage que Mendrika, ex `feature/tableau-de-bord`) qui part de `dev` et revient dans `dev`. `main` on y touche pas tant que la verification finale est pas faite. La protection de `main` sur GitHub reste a activer par Mendrika (le depot est sur son compte GitHub).
+>
+> Pour les messages de commit on a pas garde `besoin-0X : ...` : on ecrit une phrase qui dit ce qui a ete fait, comme Mendrika ("Ajout de la fiche livre ...", "Modification du README ...", "Correction de la pagination ...").
 
 ## 3. Remplir le cadrage
 

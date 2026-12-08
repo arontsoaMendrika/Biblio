@@ -40,5 +40,5 @@
 - Fiche : `/livres/{id}`. Une requete pour le livre (auteur, categorie, disponibilite et prochain retour dans la meme requete) + une pour l'historique (10 derniers prets, le total vient de `COUNT(*) OVER ()`). Donc 2 requetes pour un visiteur, 3 si connecte (on relit l'utilisateur). En debug l'entete `X-Nb-Requetes` donne le nombre, le test verifie qu'il bouge pas quand on ajoute 40 prets.
 - Historique : pour un etudiant ou un visiteur on selectionne meme pas les colonnes de l'adherent dans la requete, il voit "Vous" pour son pret et "Un lecteur" pour les autres. Le bibliothecaire voit le nom et la carte avec un lien vers la fiche adherent.
 - Actions : "Enregistrer un pret" pour gestionnaire/admin (grise si plus d'exemplaire), un message pour l'etudiant. La route du pret reverifie le droit de toute facon.
-- Les infos du livre, la dispo et la 404 c'etait la partie de Mendrika, je les ai faites en meme temps parce que l'historique en avait besoin, elle peut relire.
+- Les infos du livre, la dispo et la 404 c'etait la partie de Mendrika, je les ai faites en meme temps parce que l'historique en avait besoin, Mendrika peut relire.
 - En plus : fiche adherent `/adherents/{id}` pour le bibliothecaire (infos + prets).
