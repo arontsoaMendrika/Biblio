@@ -4,7 +4,7 @@
 test('le catalogue est visible sans etre connecte', function () {
     $r = (new Navigateur())->get('/livres');
     verifier_egal(200, $r->code, 'code');
-    verifier($r->contient('3 ouvrages au catalogue'), 'compteur attendu');
+    verifier($r->contient('25 ouvrages au catalogue'), 'compteur attendu'); // les 25 livres du seed de Mendrika
 });
 
 test('recherche par titre sans les accents', function () {
@@ -15,8 +15,8 @@ test('recherche par titre sans les accents', function () {
 
 test('recherche par auteur et par isbn (avec ou sans tirets)', function () {
     verifier((new Navigateur())->get('/livres', ['q' => 'houellebecq'])->contient('La Carte et le Territoire'), 'auteur');
-    verifier((new Navigateur())->get('/livres', ['q' => '978-2-07-036002-4'])->contient("L'Étranger"), 'isbn avec tirets');
-    verifier((new Navigateur())->get('/livres', ['q' => '9782841241248'])->contient('Presque-songes'), 'isbn sans tirets');
+    verifier((new Navigateur())->get('/livres', ['q' => '978-2-0000-0000-3'])->contient("L'Étranger"), 'isbn avec tirets');
+    verifier((new Navigateur())->get('/livres', ['q' => '9782000000001'])->contient('Presque-songes'), 'isbn sans tirets');
 });
 
 test('recherche sans resultat : message utile et pas de tableau vide', function () {
@@ -28,11 +28,13 @@ test('recherche sans resultat : message utile et pas de tableau vide', function 
 });
 
 test('filtre disponibles : un livre dont tous les exemplaires sont pretes n\'apparait pas', function () {
-    // Presque-songes : 1 exemplaire, 1 pret pas rendu
+    // L'Etranger : 1 exemplaire, 1 pret pas rendu. Indisponibles dans le seed : L'Etranger, Notre-Dame de Paris,
+    // The Clean Coder (tout est prete) et Terre des hommes (0 exemplaire) -> 25 - 4 = 21
     $r = (new Navigateur())->get('/livres', ['dispo' => '1']);
-    verifier(!$r->contient('Presque-songes'), 'Presque-songes est indisponible');
-    verifier($r->contient('La Carte et le Territoire'), 'La Carte est disponible');
-    verifier($r->contient('2 ouvrages trouves'), 'compteur filtre');
+    verifier(!$r->contient("L'Étranger"), "L'Etranger est indisponible");
+    verifier(!$r->contient('Terre des hommes'), 'Terre des hommes a aucun exemplaire');
+    verifier($r->contient('La Carte et le Territoire'), 'La Carte est disponible (1 sur 2)');
+    verifier($r->contient('21 ouvrages trouves'), 'compteur filtre');
 });
 
 test('filtre par categorie', function () {

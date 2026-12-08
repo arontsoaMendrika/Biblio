@@ -57,8 +57,9 @@ test('chaque ecran a sa propre adresse et le rafraichissement garde la page', fu
         $b = $n->get($adresse); // "F5"
         verifier_egal(200, $b->code, $adresse);
         verifier_egal(
-            preg_replace('/name="(_csrf|jeton_formulaire)" value="[^"]+"|Calcule le[^<]+/', '', $a->corps),
-            preg_replace('/name="(_csrf|jeton_formulaire)" value="[^"]+"|Calcule le[^<]+/', '', $b->corps),
+            // jetons et nonce CSP changent a chaque requete, normal
+            preg_replace('/name="(_csrf|csrf|jeton_formulaire)" value="[^"]+"|nonce="[^"]+"|Calcule le[^<]+/', '', $a->corps),
+            preg_replace('/name="(_csrf|csrf|jeton_formulaire)" value="[^"]+"|nonce="[^"]+"|Calcule le[^<]+/', '', $b->corps),
             "meme contenu apres rafraichissement de $adresse"
         );
     }

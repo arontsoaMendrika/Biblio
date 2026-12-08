@@ -1,5 +1,9 @@
 <?php
+// Code de Mandresy : fonctions par sujet (app/*.php) + routes (app/routes/*.php).
+// Charge par app/config/bootstrap.php (le demarrage de Mendrika) pour le site,
+// et directement par les scripts en ligne de commande (scripts/, database/).
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/helpers.php'; // e(), flash(), csrf de Mendrika, communs a tout le code
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/vue.php';
@@ -11,29 +15,17 @@ require_once __DIR__ . '/tentatives.php';
 require_once __DIR__ . '/autorisation.php';
 require_once __DIR__ . '/emprunts.php';
 require_once __DIR__ . '/livres.php';
-require_once __DIR__ . '/adherents.php';
 require_once __DIR__ . '/journal.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/graphiques.php';
 require_once __DIR__ . '/langue.php';
 require_once __DIR__ . '/parametres.php';
 
+// heure de Madagascar pour les dates de retour (config.php de Mendrika met UTC avant)
 date_default_timezone_set('Indian/Antananarivo');
 
-session_name('biblio_session');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-
-Flight::set('flight.handle_errors', true);
-Flight::set('flight.log_errors', true);
-Flight::set('flight.debug', MODE_DEBUG);
+// la session est deja ouverte par app/config/bootstrap.php (cookie httponly + samesite Lax).
+// Les erreurs PHP sont gerees par Tracy / config.php de Mendrika.
 
 // une adresse inexistante -> notre page 404 avec le menu et un lien vers l'accueil
 Flight::map('notFound', function () {

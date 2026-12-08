@@ -41,6 +41,7 @@ function peut(?array $u, string $action): bool
         'voir_ses_emprunts' => 'utilisateur',
         'gerer_prets' => 'gestionnaire',
         'voir_adherents' => 'gestionnaire',
+        'gerer_adherents' => 'gestionnaire', // creer / modifier un adherent (pages de Mendrika)
         'voir_tableau_de_bord' => 'gestionnaire',
         'supprimer_livre' => 'administrateur',
         'desactiver_adherent' => 'administrateur',

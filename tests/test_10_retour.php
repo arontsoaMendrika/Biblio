@@ -43,7 +43,6 @@ test('toutes les listes ont un etat vide avec un texte utile', function () {
         ['/emprunts', 'Tous les livres sont rendus, aucun pret en cours.'],
         ['/emprunts?statut=retard', 'Aucun pret en retard, bravo !'],
         ['/livres/3', "Ce livre n'a encore jamais ete emprunte."],
-        ['/adherents/1', 'Aucun livre en ce moment.'],
         ['/journal', 'Aucune action enregistree pour le moment.'],
         ['/livres?q=zzzz', 'Aucun ouvrage ne correspond a « zzzz »'],
     ];
@@ -52,6 +51,8 @@ test('toutes les listes ont un etat vide avec un texte utile', function () {
         verifier($r->contient($texte), "$page : « $texte »");
         verifier(str_contains($r->corps, 'class="etat-vide"'), "$page : composant etat vide");
     }
+    // fiche adherent (page de Mendrika, son propre message)
+    verifier($g->get('/adherents/1')->contient("Cet adhérent n'a encore emprunté aucun livre"), 'fiche adherent sans pret');
     $e = new Navigateur();
     $e->connecter('hery@univ.example');
     verifier($e->get('/mes-emprunts')->contient("Vous n'avez aucun livre en ce moment."), 'mes emprunts vide');

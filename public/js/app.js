@@ -332,16 +332,18 @@
             ev.preventDefault();
             return;
         }
-        if (form.hasAttribute('data-envoi-unique')) {
+        // data-envoi-unique sur le form (Mandresy) ou data-chargement="texte" sur le bouton (formulaires de Mendrika)
+        if (form.hasAttribute('data-envoi-unique') || form.querySelector('[data-chargement]')) {
             if (form.dataset.envoye === '1') {
                 ev.preventDefault();
                 return;
             }
             form.dataset.envoye = '1';
             form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (b) {
-                b.disabled = true;
                 b.dataset.texte = b.textContent;
-                b.textContent = 'Envoi en cours...';
+                b.textContent = b.getAttribute('data-chargement') || 'Envoi en cours...';
+                // desactive juste apres, pour que le navigateur envoie quand meme le formulaire
+                setTimeout(function () { b.disabled = true; }, 0);
             });
         }
         if (chargementActif) {

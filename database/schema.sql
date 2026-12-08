@@ -14,11 +14,11 @@ CREATE TABLE livres (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   titre TEXT NOT NULL,
   annee INTEGER,
-  auteur_id INTEGER NOT NULL REFERENCES auteurs(id),
-  categorie_id INTEGER NOT NULL REFERENCES categories(id),
-  -- besoin 4 (Mandresy) : recherche par isbn, disponibilite = exemplaires - prets pas rendus
   isbn TEXT UNIQUE,
   exemplaires INTEGER NOT NULL DEFAULT 1 CHECK (exemplaires >= 0),
+  auteur_id INTEGER NOT NULL REFERENCES auteurs(id),
+  categorie_id INTEGER NOT NULL REFERENCES categories(id),
+  -- besoin 8 (Mandresy) : date d'ajout, pour que le nombre d'ouvrages suive la periode du tableau de bord
   ajoute_le TEXT NOT NULL DEFAULT (date('now'))
 );
 CREATE INDEX idx_livres_titre ON livres (titre COLLATE NOCASE);
@@ -62,8 +62,9 @@ CREATE TABLE emprunts (
   date_retour_effective TEXT
 );
 -- index pour que le calcul de disponibilite et les listes restent rapides avec beaucoup de lignes
-CREATE INDEX idx_emprunts_livre ON emprunts (livre_id, date_retour_effective);
+-- (noms de Mendrika ; l'index adherent couvre aussi date_retour_effective pour les prets en cours)
 CREATE INDEX idx_emprunts_adherent ON emprunts (adherent_id, date_retour_effective);
+CREATE INDEX idx_emprunts_livre_retour ON emprunts (livre_id, date_retour_effective);
 CREATE INDEX idx_emprunts_dates ON emprunts (date_retour_effective, date_retour_prevue);
 CREATE INDEX idx_emprunts_date_emprunt ON emprunts (date_emprunt);
 

@@ -129,6 +129,10 @@ class Navigateur
         if ($avecCsrf && !array_key_exists('_csrf', $donnees)) {
             $donnees['_csrf'] = $this->jetonCsrf();
         }
+        // les formulaires de Mendrika envoient le meme jeton dans un champ "csrf"
+        if ($avecCsrf && !array_key_exists('csrf', $donnees)) {
+            $donnees['csrf'] = $donnees['_csrf'];
+        }
         return $this->envoyer('POST', $chemin, $donnees);
     }
 

@@ -2,9 +2,9 @@
 // Besoin 5 (partie Mandresy) : fiche livre, historique sans donnees perso, actions selon droits, requetes constantes
 
 test('la fiche affiche les infos principales et la disponibilite', function () {
-    $r = (new Navigateur())->get('/livres/3');
+    $r = (new Navigateur())->get('/livres/4'); // La Peste : 2 exemplaires, aucun pret en cours
     verifier_egal(200, $r->code, 'code');
-    foreach (["L'Étranger", 'Albert Camus', 'Roman', '978-2-0703-6002-4', '2 exemplaires disponibles sur 3'] as $texte) {
+    foreach (['La Peste', 'Albert Camus', 'Roman', '978-2-0000-0000-4', '2 exemplaires disponibles sur 2'] as $texte) {
         verifier($r->contient($texte), "la fiche doit contenir « $texte »");
     }
 });
@@ -36,10 +36,13 @@ test('le nombre de requetes de la fiche ne depend pas du nombre de prets', funct
 test('un etudiant ne voit pas qui a emprunte le livre (sauf lui)', function () {
     $n = new Navigateur();
     $n->connecter('hery@univ.example');
-    $r = $n->get('/livres/3'); // emprunte par hery, lalaina et fara
+    // livre 3 : pret en cours de hery + on ajoute des prets rendus de lalaina (2) et fanja (3)
+    sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue, date_retour_effective) VALUES
+         (2, 3, '2026-10-01', '2026-10-15', '2026-10-14'), (3, 3, '2026-11-02', '2026-11-16', '2026-11-20')");
+    $r = $n->get('/livres/3');
     verifier($r->contient('Vous'), 'son propre pret est signale');
     verifier($r->contient('Un lecteur'), 'les autres sont anonymes');
-    foreach (['Rasoa', 'Lalaina', 'Randria', 'Fara', 'C0002', 'C0003', 'lalaina@univ.example'] as $perso) {
+    foreach (['Rasoa', 'Lalaina', 'Randria', 'Fanja', 'C0002', 'C0003', 'lalaina@univ.example'] as $perso) {
         verifier(!$r->contient($perso), "donnee perso visible : $perso");
     }
 });
@@ -64,17 +67,17 @@ test('aucune donnee sensible dans la page (hash, champs internes)', function () 
 test('le bibliothecaire voit les adherents et l\'action "Enregistrer un pret", pas l\'etudiant', function () {
     $g = new Navigateur();
     $g->connecter('gestion@biblio.example');
-    $r = $g->get('/livres/3');
-    verifier($r->contient('Rasoa') || $r->contient('Rakoto'), 'noms visibles pour le bibliothecaire');
-    verifier(str_contains($r->corps, '/emprunts/nouveau?livre=3'), 'lien vers le nouveau pret');
+    $r = $g->get('/livres/1'); // Presque-songes : 2 exemplaires, 1 prete a Lalaina Rasoa
+    verifier($r->contient('Rasoa'), 'noms visibles pour le bibliothecaire');
+    verifier(str_contains($r->corps, '/emprunts/nouveau?livre=1'), 'lien vers le nouveau pret');
 
-    $indispo = $g->get('/livres/1'); // 1 exemplaire deja prete
+    $indispo = $g->get('/livres/3'); // L'Etranger : son seul exemplaire est prete
     verifier(str_contains($indispo->corps, 'aria-disabled="true"'), 'bouton desactive si plus d\'exemplaire');
-    verifier($indispo->contient('Prochain retour prevu le 24/11/2026'), 'date du prochain retour');
+    verifier($indispo->contient('Prochain retour prevu le 15/12/2026'), 'date du prochain retour');
 
     $e = new Navigateur();
     $e->connecter('hery@univ.example');
-    verifier(!str_contains($e->get('/livres/3')->corps, '/emprunts/nouveau'), 'pas d\'action de gestion pour l\'etudiant');
+    verifier(!str_contains($e->get('/livres/1')->corps, '/emprunts/nouveau'), 'pas d\'action de gestion pour l\'etudiant');
 });
 
 test('l\'adresse de la fiche est partageable (meme contenu dans un autre navigateur)', function () {

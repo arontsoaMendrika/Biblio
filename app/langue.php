@@ -10,6 +10,7 @@ const TRADUCTIONS = [
         'Catalogue' => 'Catalog',
         'Mes emprunts' => 'My loans',
         'Prets' => 'Loans',
+        'Adherents' => 'Members',
         'Tableau de bord' => 'Dashboard',
         'Journal' => 'Log',
         'Parametres' => 'Settings',
