@@ -39,6 +39,10 @@ $config = require('config.php');
  * That's a discussion for another day. Suffice to say, that Flight has a basic concept
  * of a services container by registering classes to the Engine class.
  */ 
+// Session PHP (messages flash, jeton CSRF, puis connexion). Cookie illisible par JavaScript.
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+session_start();
+
 require('services.php');
 
 // Whip out the ol' router and we'll pass that to the routes file
