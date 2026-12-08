@@ -113,7 +113,8 @@ Biblio/
 
 ## Comment on travaille
 
-1. Une branche par fonctionnalite (`besoin-XX-...`), fusionnee dans `dev` avec `--no-ff`. `main` recoit `dev` a la fin.
+1. Une branche par fonctionnalite (`feature/...`, ex `feature/catalogue-recherche`), fusionnee dans `dev` avec `--no-ff`. `main` recoit `dev` a la fin.
+   Messages de commit : une phrase qui dit ce qui a ete fait ("Ajout de ...", "Modification de ...", "Correction de ...").
 2. Les fiches `etapes/01` a `10` dans l'ordre : on coche les cases dans le depot et on note les decisions dans `docs/journal.md`.
 3. On termine par `etapes/11-verification-finale.md`.
 

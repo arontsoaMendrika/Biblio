@@ -210,9 +210,9 @@ Pas encore de maquettes dans le depot : on a code directement a partir du plan d
 
 La liste des adherents (clients) marche sur la branche `feature/adherents-crud` de Mendrika mais elle est pas encore dans `dev` (il faut d'abord l'adapter a l'organisation du code, voir etape 6). On coche apres la fusion.
 
-Historique : une branche par besoin (`besoin-01-...` a `besoin-10-...`), chaque branche = un commit qui dit ce qui a ete fait, fusionnee dans `dev` avec `--no-ff` pour qu'on voit bien les besoins dans `git log --graph`.
+Historique : une branche par fonctionnalite au format `feature/...` comme celles de Mendrika (`feature/mdp-oublie-tentatives`, `feature/tableau-de-bord`, `feature/retour-utilisateur`...), chaque branche = un commit qui commence par ce qui a ete fait ("Ajout de ...", "Modification de ..."), fusionnee dans `dev` avec `--no-ff` pour qu'on voit bien les besoins dans `git log --graph`.
 
-**Adresse du dernier commit :** pas encore pousse sur GitHub. Dernier commit de code sur `dev` en local : `0f90719` (fusion du besoin 10). Une fois pousse : https://github.com/arontsoaMendrika/Biblio/commit/0f90719d2da0b62ce8b29eed391f774cb4173a47
+**Adresse du dernier commit :** https://github.com/arontsoaMendrika/Biblio/commit/72ecf2658db24165de9ddcb0793eed56781fe15f (dernier commit de code, branche `feature/retour-utilisateur`). Les branches `feature/...` de Mandresy sont sur GitHub, mais pas encore fusionnees dans le `dev` de GitHub : il faut d'abord les accorder avec la nouvelle structure de Mendrika.
 
 ---
 
