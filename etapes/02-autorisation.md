@@ -38,7 +38,7 @@
 
 - `app/autorisation.php` : `exiger_connexion()`, `exiger_droit('gerer_prets')`... et `peut($u, 'action')` pour afficher les boutons. Les memes droits servent pour la vue et pour la route, comme ca on oublie pas un cote.
 - Le role est jamais lu dans la requete : on garde juste l'id dans la session et on relit le role en base a chaque fois.
-- Un pret d'un autre etudiant donne une 404 (et pas 403) pour pas confirmer que le pret existe.
+- Depuis la fusion des prets de Mendrika (08/12), le detail d'un pret est une page du bibliothecaire : un etudiant a un 403 sur tout `/emprunts/{id}` (meme le sien) et suit ses prets dans "Mes emprunts", qui montre seulement les siens. Avant c'etait une 404 sur le pret d'un autre.
 - Pas d'API JSON dans le projet, donc "routes d'API" = nos routes POST, elles sont protegees pareil.
 - Tests : `tests/test_02_autorisation.php` (visiteur, etudiant, gestionnaire, admin sur chaque page protegee + changement d'id + role envoye par le client).
 - Reste : "un etudiant qui modifie un ouvrage" sera a tester quand le formulaire de Mendrika sera la.

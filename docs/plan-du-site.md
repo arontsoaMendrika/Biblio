@@ -19,9 +19,9 @@ Les lignes marquees **(Mendrika, a faire)** sont des pages de Mendrika pas encor
 | Fiche d'un livre (Mendrika, a faire : infos + dispo ; historique et actions de Mandresy) | `/livres/{id}` | tout le monde | Accueil > Catalogue > Titre |
 | Supprimer un livre (confirmation) | `/livres/{id}/supprimer` | administrateur | Accueil > Catalogue > Titre > Supprimer |
 | Mes emprunts | `/mes-emprunts` | utilisateur (etudiant) | Accueil > Mes emprunts |
-| Detail d'un pret | `/emprunts/{id}` | le proprietaire du pret, gestionnaire, admin | Accueil > Prets (ou Mes emprunts) > Pret n° |
-| Gestion des prets | `/emprunts?statut=` | gestionnaire, admin | Accueil > Prets |
-| Nouveau pret | `/emprunts/nouveau?livre={id}` | gestionnaire, admin | Accueil > Prets > Nouveau pret |
+| Detail d'un pret (Mendrika) | `/emprunts/{id}` | gestionnaire, admin | Emprunts > Pret n° (fil propre a la page) |
+| Gestion des prets (Mendrika) | `/emprunts?statut=en_cours\|retard\|rendu&page=` | gestionnaire, admin | - |
+| Nouveau pret (Mendrika) | `/emprunts/nouveau?carte=` | gestionnaire, admin | Emprunts > Nouveau pret |
 | Liste des adherents (Mendrika) | `/adherents?page=` | gestionnaire, admin | Adherents (fil propre a la page) |
 | Nouvel adherent (Mendrika) | `/adherents/nouveau` | gestionnaire, admin | Adherents > Nouvel adherent |
 | Fiche adherent (Mendrika) | `/adherents/{id}` | gestionnaire, admin | Adherents > Prenom Nom |
@@ -42,8 +42,8 @@ Les lignes marquees **(Mendrika, a faire)** sont des pages de Mendrika pas encor
 | Demander un lien de reinitialisation | `POST /mot-de-passe-oublie` | visiteur |
 | Changer le mot de passe avec le lien | `POST /reinitialiser/{jeton}` | lien mail |
 | Confirmer son email (bouton) | `POST /verifier-email/{jeton}` | lien mail |
-| Enregistrer un pret | `POST /emprunts` | gestionnaire, admin |
-| Enregistrer un retour | `POST /emprunts/{id}/retour` | gestionnaire, admin |
+| Enregistrer un pret (Mendrika) | `POST /emprunts` | gestionnaire, admin |
+| Enregistrer un retour (Mendrika, a corriger) | `POST /emprunts/{id}/rendre` (le bouton du detail envoie sur `/retour`) | gestionnaire, admin |
 | Supprimer definitivement un livre | `POST /livres/{id}/supprimer` | administrateur |
 | Creer un adherent | `POST /adherents` | gestionnaire, admin |
 | Modifier un adherent | `POST /adherents/{id}/modifier` | gestionnaire, admin |
