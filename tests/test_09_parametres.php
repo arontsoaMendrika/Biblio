@@ -24,12 +24,9 @@ test('les preferences sont gardees en base et retrouvees dans une nouvelle sessi
     verifier(str_contains($page->corps, '<html lang="en">'), 'langue gardee');
     verifier($page->contient('Catalog') && $page->contient('My loans') && $page->contient('Log out'), 'menu en anglais');
 
-    // le nombre de lignes par page sert aux listes (prets, journal, et le catalogue de Mendrika avec par_page())
-    $g = new Navigateur();
-    $g->connecter('gestion@biblio.example');
-    $g->post('/parametres/preferences', ['langue' => 'fr', 'par_page' => '10']);
-    $liste = $g->get('/emprunts', ['statut' => 'tous']);
-    verifier_egal(11, substr_count($liste->corps, '<tr>'), '10 lignes par page (+ l\'entete)');
+    // le nombre de lignes par page est donne par par_page() aux listes (journal, et celles de Mendrika si elles s'en servent)
+    $id = (int) sql_valeur("SELECT id FROM utilisateurs WHERE email = 'hery@univ.example'");
+    verifier_egal('10', trim(executer_app('$_SESSION = ["utilisateur_id" => ' . $id . ']; echo par_page();')), 'par_page() relit la preference en base');
 });
 
 test('envoyer un role dans la requete des preferences est ignore', function () {

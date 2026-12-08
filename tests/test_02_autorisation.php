@@ -4,7 +4,7 @@
 // toutes les pages protegees, avec le role minimum. A tenir a jour quand on ajoute une route !
 $pagesProtegees = [
     '/mes-emprunts' => 'utilisateur',
-    '/emprunts/1' => 'utilisateur',
+    '/emprunts/1' => 'gestionnaire', // detail d'un pret (page de Mendrika)
     '/parametres' => 'utilisateur',
     '/emprunts' => 'gestionnaire',
     '/tableau-de-bord' => 'gestionnaire',
@@ -39,9 +39,6 @@ test('chaque role recoit 403 sur les pages au dessus de son niveau', function ()
         $n = new Navigateur();
         $n->connecter($email);
         foreach ($pagesProtegees as $page => $roleMini) {
-            if ($page === '/emprunts/1') {
-                continue; // teste a part (propriete)
-            }
             $attendu = $niveaux[$role] >= $niveaux[$roleMini] ? 200 : 403;
             verifier_egal($attendu, $n->get($page)->code, "$role sur $page");
         }
@@ -56,13 +53,14 @@ test('un etudiant ne peut pas gerer les prets (refus 403)', function () {
     verifier($r->contient('Acces refuse'), 'page de refus lisible');
 });
 
-test('un etudiant voit son pret mais pas celui d\'un autre en changeant l\'id', function () {
+test('un etudiant qui change l\'id d\'un pret dans l\'adresse ne voit rien', function () {
     $n = new Navigateur();
     $n->connecter('hery@univ.example');
-    // pret 1 = hery, pret 2 = lalaina
-    verifier_egal(200, $n->get('/emprunts/1')->code, 'son propre pret');
+    // pret 1 = hery, pret 2 = lalaina. Le detail est une page du bibliothecaire (Mendrika),
+    // l'etudiant suit ses prets dans "Mes emprunts"
+    verifier_egal(403, $n->get('/emprunts/1')->code, 'meme son propre pret : page du bibliothecaire');
     $autre = $n->get('/emprunts/2');
-    verifier_egal(404, $autre->code, 'pret d\'un autre etudiant');
+    verifier_egal(403, $autre->code, 'pret d\'un autre etudiant');
     verifier(!$autre->contient('Rasoa') && !$autre->contient('Presque-songes'), 'aucune info du pret d\'un autre');
 });
 

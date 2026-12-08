@@ -59,7 +59,7 @@ test('un livre avec un pret en cours ne peut pas etre supprime', function () {
 
 test('un livre deja prete (historique) n\'est pas supprime non plus : pas de prets orphelins', function () {
     $n = admin();
-    $n->post('/emprunts/1/retour'); // plus aucun pret en cours sur le livre 3
+    sql("UPDATE emprunts SET date_retour_effective = date('now') WHERE id = 1"); // plus aucun pret en cours sur le livre 3
     $n->post('/livres/3/supprimer', ['confirmer' => 'oui']);
     verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = 3'), 'livre toujours la');
     verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM emprunts e LEFT JOIN livres l ON l.id = e.livre_id WHERE l.id IS NULL'), 'aucun pret orphelin');

@@ -7,8 +7,8 @@
 //   evolution($du, $au)   -> ['granularite' => granularite($du, $au),
 //                             'tranches' => tranches(...) avec ['prets' => n, 'retards' => n] remplis]
 //   prets_par_categorie($du, $au) -> [['categorie' => nom, 'nb' => n], ...]
-// en cours / en retard doivent avoir les memes definitions que la liste des prets
-// (SQL_STATUT_EMPRUNT dans app/emprunts.php), sinon les chiffres ne collent pas avec "Voir la liste".
+// en cours / en retard doivent avoir les memes definitions que la liste des prets de Mendrika
+// (EmpruntModel::STATUT_SQL, la meme que SQL_STATUT_EMPRUNT), sinon les chiffres ne collent pas avec "Voir la liste".
 
 const PERIODES = [
     '7' => '7 derniers jours',

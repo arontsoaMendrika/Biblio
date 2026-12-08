@@ -133,8 +133,8 @@ function url_retour_catalogue(): string
 }
 
 // ---------- un livre (besoin 5) ----------
-// La page fiche (infos, exemplaires, dispo) est a Mendrika. Cette requete sert aux regles
-// des prets (app/emprunts.php) et a la suppression : livre + auteur + categorie + nombre
+// La page fiche (infos, exemplaires, dispo) est a Mendrika. Cette requete sert a la suppression
+// et aux actions de la fiche (livres/_actions) : livre + auteur + categorie + nombre
 // de prets en cours + prochain retour, en une seule requete.
 
 function livre_par_id(int $id): ?array

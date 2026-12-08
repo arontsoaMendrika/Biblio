@@ -30,7 +30,7 @@
                         <?php if ($historique['voirNoms']): ?>
                             <a href="<?= e(url('/adherents/' . $h['adherent_id'])) ?>"><?= e($h['prenom'] . ' ' . $h['nom']) ?></a> <small>(<?= e($h['numero_carte']) ?>)</small>
                         <?php elseif ((int) $h['est_moi']): ?>
-                            <a href="<?= e(url('/emprunts/' . $h['id'])) ?>">Vous</a>
+                            <a href="<?= e(url('/mes-emprunts')) ?>">Vous</a>
                         <?php else: ?>
                             Un lecteur
                         <?php endif; ?>
