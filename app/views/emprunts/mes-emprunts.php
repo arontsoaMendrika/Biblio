@@ -16,7 +16,7 @@
         ]) ?>
     <?php else: ?>
         <table>
-            <thead><tr><th>Livre</th><th>Emprunte le</th><th>A rendre le</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Livre</th><th>Emprunte le</th><th>A rendre le</th><th>Statut</th></tr></thead>
             <tbody>
             <?php foreach ($enCours as $e): ?>
                 <tr>
@@ -24,7 +24,6 @@
                     <td><?= e(date_fr($e['date_emprunt'])) ?></td>
                     <td><?= e(date_fr($e['date_retour_prevue'])) ?></td>
                     <td><span class="statut statut-<?= e($e['statut']) ?>"><?= e(libelle_statut($e['statut'])) ?></span></td>
-                    <td><a href="<?= e(url('/emprunts/' . $e['id'])) ?>">Detail</a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

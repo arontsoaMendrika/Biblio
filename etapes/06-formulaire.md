@@ -18,7 +18,7 @@ Les formulaires de prêt ou de retour, s'ils sont inclus dans le périmètre, do
 
 - [x] Validation aussi côté serveur, pas seulement côté client
 - [x] Message d'erreur précis, au niveau du champ concerné
-- [x] Protection contre le double envoi (bouton désactivé pendant l'envoi)
+- [x] Protection contre le double envoi (bouton désactivé pendant l'envoi) (bouton desactive par `app.js` via `data-chargement`)
 - [x] Saisie conservée après une erreur
 - [ ] Formulaire long découpé en étapes ou en sections
 
@@ -27,7 +27,7 @@ Les formulaires de prêt ou de retour, s'ils sont inclus dans le périmètre, do
 - [x] Envoyer une requête directement au serveur avec des données invalides est refusé
 - [ ] Un ISBN invalide et un nombre d'exemplaires négatif sont refusés côté serveur
 - [x] Chaque erreur dit quel champ et pourquoi
-- [x] Double clic rapide sur « Enregistrer » ne crée qu'une seule ligne
+- [ ] Double clic rapide sur « Enregistrer » ne crée qu'une seule ligne (plus de jeton cote serveur dans le formulaire de pret de Mendrika, pas reteste)
 - [x] Après une erreur, rien de ce qui était tapé n'a disparu
 - [x] « Annuler » ramène à l'écran précédent sans rien enregistrer
 
@@ -40,9 +40,8 @@ Les formulaires de prêt ou de retour, s'ils sont inclus dans le périmètre, do
 
 ## Note de Mandresy
 
-- Ma partie : le formulaire de pret (`/emprunts/nouveau`) avec toutes les regles metier verifiees cote serveur (`valider_pret()` dans app/emprunts.php) :
-  livre existant et avec un exemplaire libre, carte au bon format / existante / active, pas de pret en retard, 3 prets max, pas deux fois le meme livre, date de retour entre demain et +30 jours. Le retour d'un livre (`POST /emprunts/{id}/retour`) refuse un deuxieme retour.
-- Verification + ecriture dans une transaction `BEGIN IMMEDIATE` : deux bibliothecaires peuvent pas preter le dernier exemplaire en meme temps.
+- Le formulaire de pret et le retour sont maintenant ceux de Mendrika (branche `feature/emprunts` fusionnee le 08/12) : `Validation::emprunt()` verifie les memes regles (exemplaire libre, carte au bon format / existante / active, pas de retard, 3 prets max, pas deux fois le meme livre, date entre demain et +30 jours), et `EmpruntModel::creer()` reverifie le stock dans une transaction. Mon formulaire, `valider_pret()` et le jeton anti double envoi sont enleves (doublons). Les tests de `tests/test_06_prets.php` verifient ces regles sur ses pages + les droits.
+- Le retour marche pas encore chez Mendrika (route `/rendre` vers une methode `rendre()` qui existe pas, le bouton envoie sur `/retour`), le test est en « attente ».
 - Validation cote navigateur dans `public/js/app.js` (attributs `data-message-*` sur les champs) : meme endroit et meme style que les erreurs du serveur, focus sur le premier champ faux. Elle est reutilisable pour le formulaire des ouvrages de Mendrika, il suffit de mettre `data-valider` sur le form.
-- Double envoi : bouton desactive en js + jeton unique par formulaire cote serveur (un 2e envoi renvoie sur le pret deja cree).
-- Les cases cochees au dessus sont valables pour le formulaire de pret. Reste a Mendrika : le formulaire des ouvrages (ISBN invalide, exemplaires negatifs...).
+- Double envoi : le bouton est desactive en js (`data-chargement`). Le jeton unique cote serveur etait dans mon formulaire, il est parti avec.
+- Les cases cochees au dessus sont valables pour le formulaire de pret (celui de Mendrika maintenant). Reste a Mendrika : le formulaire des ouvrages (ISBN invalide, exemplaires negatifs...).

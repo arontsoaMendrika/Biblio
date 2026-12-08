@@ -47,8 +47,6 @@ test('toutes les listes ont un etat vide avec un texte utile', function () {
     $g = new Navigateur();
     $g->connecter('admin@biblio.example');
     $cas = [
-        ['/emprunts', 'Tous les livres sont rendus, aucun pret en cours.'],
-        ['/emprunts?statut=retard', 'Aucun pret en retard, bravo !'],
         ['/journal', 'Aucune action enregistree pour le moment.'],
     ];
     // etats vides du catalogue et de l'historique d'un livre : testes dans test_04 et test_05 (morceaux de Mandresy)
@@ -57,6 +55,8 @@ test('toutes les listes ont un etat vide avec un texte utile', function () {
         verifier($r->contient($texte), "$page : « $texte »");
         verifier(str_contains($r->corps, 'class="etat-vide"'), "$page : composant etat vide");
     }
+    // liste des prets (page de Mendrika, son propre message)
+    verifier($g->get('/emprunts', ['statut' => 'retard'])->contient('Aucun emprunt dans cette catégorie pour le moment'), 'liste des prets vide');
     // fiche adherent (page de Mendrika, son propre message)
     verifier($g->get('/adherents/1')->contient("Cet adhérent n'a encore emprunté aucun livre"), 'fiche adherent sans pret');
     $e = new Navigateur();

@@ -37,4 +37,62 @@ class Validation
 
         return $erreurs;
     }
+
+    public static function emprunt(array $d, \app\models\EmpruntModel $model, string $auj): array
+    {
+        $erreurs = [];
+        $carte = strtoupper(trim((string) ($d['carte'] ?? '')));
+        $saisieLivre = trim((string) ($d['livre'] ?? ''));
+        $retour = trim((string) ($d['date_retour_prevue'] ?? ''));
+        $adherent = null;
+        $livre = null;
+
+        if ($carte === '') {
+            $erreurs['carte'] = 'Le numéro de carte est obligatoire.';
+        } elseif (!preg_match('/^C\d{4,}$/', $carte)) {
+            $erreurs['carte'] = 'Le numéro de carte doit être de la forme C0001.';
+        } else {
+            $adherent = $model->trouverAdherentParCarte($carte);
+            if ($adherent === null) {
+                $erreurs['carte'] = "Aucun adhérent avec la carte $carte.";
+            } elseif ((int) $adherent['actif'] !== 1) {
+                $erreurs['carte'] = 'Cet adhérent est désactivé : prêt impossible.';
+            } elseif ($model->compterRetards((int) $adherent['id'], $auj) > 0) {
+                $erreurs['carte'] = 'Cet adhérent a un livre en retard : il doit le rendre avant d\'emprunter.';
+            } elseif ($model->compterEnCours((int) $adherent['id']) >= \app\models\EmpruntModel::MAX_EN_COURS) {
+                $erreurs['carte'] = 'Limite atteinte : ' . \app\models\EmpruntModel::MAX_EN_COURS . ' livres en cours au maximum.';
+            }
+        }
+
+        if ($saisieLivre === '') {
+            $erreurs['livre'] = "Indiquez l'identifiant ou l'ISBN du livre.";
+        } elseif (!ctype_digit($saisieLivre)) {
+            $erreurs['livre'] = "L'identifiant ou l'ISBN ne contient que des chiffres.";
+        } else {
+            $livre = $model->trouverLivre($saisieLivre);
+            if ($livre === null) {
+                $erreurs['livre'] = 'Aucun livre ne correspond à cette saisie.';
+            } elseif ((int) $livre['disponibles'] <= 0) {
+                $erreurs['livre'] = '« ' . $livre['titre'] . ' » n\'a plus d\'exemplaire disponible.';
+            } elseif ($adherent !== null && !isset($erreurs['carte'])
+                      && $model->dejaEmprunte((int) $adherent['id'], (int) $livre['id'])) {
+                $erreurs['livre'] = 'Cet adhérent a déjà ce livre en cours d\'emprunt.';
+            }
+        }
+
+        $date = \DateTime::createFromFormat('Y-m-d', $retour);
+        if ($retour === '') {
+            $erreurs['date_retour_prevue'] = 'La date de retour est obligatoire.';
+        } elseif (!$date || $date->format('Y-m-d') !== $retour) {
+            $erreurs['date_retour_prevue'] = 'La date doit être au format AAAA-MM-JJ.';
+        } elseif ($retour <= $auj) {
+            $erreurs['date_retour_prevue'] = 'La date de retour doit être postérieure à aujourd\'hui.';
+        } elseif ($retour > date('Y-m-d', strtotime($auj . ' +' . \app\models\EmpruntModel::DUREE_MAX . ' days'))) {
+            $erreurs['date_retour_prevue'] = 'Un prêt dure ' . \app\models\EmpruntModel::DUREE_MAX . ' jours au maximum.';
+        }
+
+        return ['erreurs' => $erreurs, 'adherent' => $adherent, 'livre' => $livre];
+    }
+
+
 }
