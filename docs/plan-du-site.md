@@ -20,8 +20,11 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Detail d'un pret | `/emprunts/{id}` | le proprietaire du pret, gestionnaire, admin | Accueil > Prets (ou Mes emprunts) > Pret n° |
 | Gestion des prets | `/emprunts?statut=` | gestionnaire, admin | Accueil > Prets |
 | Nouveau pret | `/emprunts/nouveau?livre={id}` | gestionnaire, admin | Accueil > Prets > Nouveau pret |
-| Fiche adherent | `/adherents/{id}` | gestionnaire, admin | Accueil > Prets > Nom de l'adherent |
-| Desactiver un adherent (confirmation) | `/adherents/{id}/desactiver` | administrateur | Accueil > Prets > Nom > Desactiver |
+| Liste des adherents (Mendrika) | `/adherents?page=` | gestionnaire, admin | Adherents (fil propre a la page) |
+| Nouvel adherent (Mendrika) | `/adherents/nouveau` | gestionnaire, admin | Adherents > Nouvel adherent |
+| Fiche adherent (Mendrika) | `/adherents/{id}` | gestionnaire, admin | Adherents > Prenom Nom |
+| Modifier un adherent (Mendrika) | `/adherents/{id}/modifier` | gestionnaire, admin | Adherents > Modifier Prenom Nom |
+| Supprimer un adherent, confirmation (Mendrika) | `/adherents/{id}/supprimer` | administrateur | Adherents > Prenom Nom > Suppression |
 | Tableau de bord | `/tableau-de-bord?periode=` | gestionnaire, admin | Accueil > Tableau de bord |
 | Journal des actions | `/journal` | administrateur | Accueil > Journal |
 | Parametres | `/parametres` | tout utilisateur connecte | Accueil > Parametres |
@@ -40,7 +43,9 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Enregistrer un pret | `POST /emprunts` | gestionnaire, admin |
 | Enregistrer un retour | `POST /emprunts/{id}/retour` | gestionnaire, admin |
 | Supprimer definitivement un livre | `POST /livres/{id}/supprimer` | administrateur |
-| Desactiver / reactiver un adherent | `POST /adherents/{id}/desactiver`, `POST /adherents/{id}/reactiver` | administrateur |
+| Creer un adherent | `POST /adherents` | gestionnaire, admin |
+| Modifier un adherent | `POST /adherents/{id}/modifier` | gestionnaire, admin |
+| Supprimer un adherent (logique, actif = 0) | `POST /adherents/{id}/supprimer` | administrateur |
 | Enregistrer les preferences | `POST /parametres/preferences` | connecte |
 | Enregistrer les notifications | `POST /parametres/notifications` | connecte |
 | Changer d'email | `POST /parametres/email` | connecte |
@@ -53,6 +58,7 @@ Niveaux : Accueil (0) > liste (1) > fiche (2) > confirmation (3). On depasse jam
 | Catalogue | oui | oui | oui | oui |
 | Mes emprunts | non | oui | non | non |
 | Prets | non | non | oui | oui |
+| Adherents | non | non | oui | oui |
 | Tableau de bord | non | non | oui | oui |
 | Journal | non | non | non | oui |
 | Parametres | non | oui | oui | oui |

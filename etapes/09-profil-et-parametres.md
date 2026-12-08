@@ -37,7 +37,7 @@
 
 ## Note de Mandresy
 
-- Page unique `/parametres` avec 3 sections pour l'instant : Mon compte (email + changement d'email), Preferences (langue fr/en, lignes par page 10/20/50), Notifications (rappel 2 jours avant, alerte de retard). Mendrika ajoute "Informations personnelles" et "Mot de passe" a la meme page (l'endroit est marque dans `views/parametres/index.php`).
+- Page unique `/parametres` avec 3 sections pour l'instant : Mon compte (email + changement d'email), Preferences (langue fr/en, lignes par page 10/20/50), Notifications (rappel 2 jours avant, alerte de retard). Mendrika ajoute "Informations personnelles" et "Mot de passe" a la meme page (l'endroit est marque dans `app/views/parametres/index.php`).
 - Preferences stockees dans la table `utilisateurs` (colonnes `langue`, `par_page`, `notif_rappel`, `notif_retard`), donc retrouvees apres deconnexion. Les requetes UPDATE ne touchent que ces colonnes : un champ `role` envoye est jamais lu.
 - Langue : `t()` dans `app/langue.php`, seuls le menu, l'entete et les titres de Parametres sont traduits pour le moment (c'est dit sur la page).
 - Changement d'email : mot de passe actuel obligatoire, lien envoye sur la nouvelle adresse (24h), l'ancienne adresse est prevenue et reste active jusqu'au clic. Colonne `email_en_attente`.

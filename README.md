@@ -7,7 +7,7 @@ Fait avec **PHP 8.4 + FlightPHP 3 + SQLite** (PDO), sans framework front : du HT
 ## Ce qu'il faut
 
 - PHP 8.1 ou plus (on a teste seulement avec 8.4) avec les extensions `pdo_sqlite`, `mbstring` et `openssl` (et `curl` pour lancer les tests)
-- Composer (seulement si le dossier `vendor/` est pas la)
+- Composer : le dossier `vendor/` est pas dans git, il faut le creer avec `composer install`
 
 Verifier les extensions : `php -m` doit lister `pdo_sqlite`.
 
@@ -16,10 +16,15 @@ Verifier les extensions : `php -m` doit lister `pdo_sqlite`.
 ```bash
 git clone https://github.com/arontsoaMendrika/Biblio.git
 cd Biblio
-composer install            # si vendor/ manque
-cp .env.example .env        # optionnel, les valeurs par defaut marchent
-php database/init.php       # cree database.sqlite depuis database/schema.sql + database/seed.sql
+composer install                                        # cree vendor/ (Flight, + Tracy pour debugger)
+cp app/config/config_sample.php app/config/config.php   # config de Flight, pas dans git
+cp .env.example .env                                    # optionnel, les valeurs par defaut marchent
+php database/init.php                                   # cree database.sqlite depuis database/schema.sql + database/seed.sql
 ```
+
+Sans `app/config/config.php` le site repond "Config file not found" (c'est voulu, voir `app/config/bootstrap.php`). Les tests le creent tout seul si il manque.
+
+Le seed contient 25 livres, 15 adherents (dont 1 desactive) et 13 prets autour du 08/12/2026, plus les comptes de demo ci dessous.
 
 `init.php` supprime et recree la base a chaque fois, donc on peut le relancer pour repartir de zero. La base est pas versionnee (elle est dans `.gitignore`).
 
@@ -37,6 +42,8 @@ php -S localhost:8000 -t public public/index.php
 
 Puis ouvrir http://localhost:8000. Avec WAMP on peut aussi pointer un virtual host sur le dossier `public/` (le `.htaccess` renvoie tout vers `index.php`).
 
+> Tracy (la barre de debug en bas de page, en local) est dans les dependances de dev : si on fait `composer install --no-dev` le site marche quand meme, juste sans la barre.
+
 > Chez nous le php de WAMP charge xdebug qui plante en ligne de commande. Si ca arrive, lancer avec `php -n -d extension=pdo_sqlite -d extension=mbstring -d extension=openssl ...` (avec `-d extension_dir=...` qui pointe vers le dossier `ext` de php).
 
 ### Comptes de demo
@@ -45,11 +52,11 @@ Mot de passe pour tous : `Biblio2026!`
 
 | Email | Role | Remarque |
 |---|---|---|
-| `admin@biblio.example` | administrateur | peut supprimer un livre, desactiver un adherent, voir le journal |
-| `gestion@biblio.example` | gestionnaire (bibliothecaire) | prets, retours, tableau de bord |
+| `admin@biblio.example` | administrateur | peut supprimer un livre, supprimer (desactiver) un adherent, voir le journal |
+| `gestion@biblio.example` | gestionnaire (bibliothecaire) | prets, retours, adherents (liste, ajout, modif), tableau de bord |
 | `hery@univ.example` | utilisateur (etudiant) | a un pret en cours |
 | `lalaina@univ.example` | utilisateur (etudiant) | a un pret en retard |
-| `fara@univ.example` | utilisateur (etudiant) | email pas encore verifie, la connexion renvoie un lien |
+| `fanja@univ.example` | utilisateur (etudiant) | email pas encore verifie, la connexion renvoie un lien |
 
 ### Les mails
 
@@ -63,7 +70,12 @@ php scripts/rappels.php
 
 Envoie un rappel 2 jours avant la date de retour et une alerte le lendemain d'un retard (selon les cases cochees dans Parametres). A lancer une fois par jour avec le planificateur de taches.
 
-## Configuration (`.env`)
+## Configuration
+
+Deux fichiers, pas dans git :
+
+- `app/config/config.php` (copie de `config_sample.php`) : reglages de Flight (dossier des vues, fuseau, nonce CSP) et chemin de la base
+- `.env` (copie de `.env.example`) : les variables ci dessous. `BIBLIO_DB` passe avant le chemin de `config.php`
 
 | Variable | Role | Par defaut |
 |---|---|---|
@@ -79,21 +91,24 @@ php tests/run.php            # tout
 php tests/run.php prets      # seulement les fichiers dont le nom contient "prets"
 ```
 
-Le script lance un serveur php sur un port libre avec une base de test a part (la vraie base est pas touchee), la remet a zero avant chaque fichier, puis joue les scenarios avec un petit navigateur en curl (cookies + jeton csrf). Il y a un fichier de test par besoin dans `tests/`.
+Le script lance un serveur php sur un port libre avec une base de test a part (la vraie base est pas touchee), la remet a zero avant chaque fichier, puis joue les scenarios avec un petit navigateur en curl (cookies + jeton csrf). Il y a un fichier de test par besoin dans `tests/`, plus `test_11_integration.php` pour les pages adherents de Mendrika (layout commun, droits, csrf, CSP).
 
 ## Arborescence
 
 ```
 Biblio/
 ├── app/
-│   ├── bootstrap.php        <- charge tout, regle la session et Flight
-│   ├── config.php, db.php   <- .env et connexion PDO (compte les requetes)
-│   ├── vue.php              <- rendu, echappement e(), csrf, messages flash, erreurs
+│   ├── config/              <- (Mendrika) bootstrap.php = demarrage, config_sample.php, services.php, routes.php
+│   ├── controllers/, models/, utils/, middlewares/   <- (Mendrika) adherents : controller, model, validation, entetes CSP
+│   ├── helpers.php          <- e(), flash(), csrf : communs a tout le code
+│   ├── bootstrap.php        <- (Mandresy) charge les fonctions par sujet et les routes ci dessous
+│   ├── config.php, db.php   <- .env et connexion PDO (compte les requetes), aussi utilisee par Flight::db()
+│   ├── vue.php              <- rendu avec le layout, erreurs 403/404, csrf, erreurs de formulaire
 │   ├── auth.php, autorisation.php, navigation.php
-│   ├── livres.php, emprunts.php, adherents.php, stats.php, graphiques.php, ...
-│   └── routes/              <- un fichier de routes par partie (auth, livres, emprunts...)
-├── views/                   <- les pages (layout.php + un dossier par partie + partials/)
-├── public/                  <- index.php, css/, js/ (seul dossier expose)
+│   ├── livres.php, emprunts.php, journal.php, stats.php, graphiques.php, ...
+│   ├── routes/              <- (Mandresy) un fichier de routes par partie (auth, livres, emprunts...)
+│   └── views/               <- toutes les pages (layout.php commun + un dossier par partie + partials/)
+├── public/                  <- index.php, css/ (app.css + style.css), js/ (seul dossier expose)
 ├── database/                <- schema.sql, seed.sql, init.php, gros_jeu.php
 ├── scripts/rappels.php
 ├── storage/                 <- mails.log (pas versionne)
