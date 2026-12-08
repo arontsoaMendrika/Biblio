@@ -32,7 +32,7 @@ function raison_refus_suppression_livre(array $liens): ?string
 
 Flight::route('GET /livres/@id:[0-9]+/supprimer', function (string $id) {
     exiger_droit('supprimer_livre');
-    $livre = livre_par_id((int) $id) ?? page_404("Aucun ouvrage ne porte le numero $id.");
+    $livre = livre_par_id((int) $id) ?? page_introuvable();
     $liens = liens_livre((int) $livre['id']);
 
     rendre('suppression/livre', [
@@ -46,7 +46,7 @@ Flight::route('GET /livres/@id:[0-9]+/supprimer', function (string $id) {
 Flight::route('POST /livres/@id:[0-9]+/supprimer', function (string $id) {
     exiger_droit('supprimer_livre');
     verifier_csrf();
-    $livre = livre_par_id((int) $id) ?? page_404("Aucun ouvrage ne porte le numero $id.");
+    $livre = livre_par_id((int) $id) ?? page_introuvable();
 
     if (entree('confirmer') !== 'oui') {
         rediriger('/livres/' . $livre['id'] . '/supprimer');

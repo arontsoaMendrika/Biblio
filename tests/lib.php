@@ -4,6 +4,7 @@
 
 $GLOBALS['nb_ok'] = 0;
 $GLOBALS['echecs'] = [];
+$GLOBALS['attente'] = [];
 
 function test(string $nom, callable $f): void
 {
@@ -15,6 +16,14 @@ function test(string $nom, callable $f): void
         $GLOBALS['echecs'][] = $nom;
         echo "  ECHEC  $nom\n         -> " . $e->getMessage() . "\n";
     }
+}
+
+// test d'une partie de Mandresy qui a besoin d'une page de Mendrika pas encore faite :
+// on le note (affiche a la fin) au lieu de le compter comme reussi ou rate
+function en_attente(string $nom, string $raison): void
+{
+    $GLOBALS['attente'][] = $nom;
+    echo "  attente $nom\n         -> $raison\n";
 }
 
 function verifier(bool $condition, string $message): void
@@ -136,20 +145,35 @@ class Navigateur
         return $this->envoyer('POST', $chemin, $donnees);
     }
 
-    public function connecter(string $email, string $mdp = 'Biblio2026!'): Reponse
+    // La page de connexion est a Mendrika (pas encore faite). En attendant, on ouvre la session
+    // directement : un fichier de session avec l'id du compte (ce que sa connexion devra mettre
+    // dans $_SESSION['utilisateur_id']) + le cookie PHPSESSID dans le "navigateur".
+    public function connecter(string $email): void
     {
-        $r = $this->post('/connexion', ['email' => $email, 'mot_de_passe' => $mdp]);
-        verifier($r->code === 303, "connexion de $email impossible (code {$r->code})");
-        return $r;
+        $id = sql_valeur('SELECT id FROM utilisateurs WHERE email = :e', ['e' => $email]);
+        verifier($id !== null, "compte $email introuvable");
+        $session = bin2hex(random_bytes(16));
+        file_put_contents(getenv('BIBLIO_SESSIONS') . "/sess_$session", 'utilisateur_id|i:' . (int) $id . ';');
+        $hote = parse_url(getenv('BIBLIO_URL'), PHP_URL_HOST);
+        file_put_contents($this->cookies, "$hote\tFALSE\t/\tFALSE\t0\tPHPSESSID\t$session\n");
+        $this->csrf = null;
+    }
+
+    // contenu brut de la session php de ce navigateur (pour verifier ce que le serveur y a mis)
+    public function session(): string
+    {
+        $jar = is_file($this->cookies) ? file_get_contents($this->cookies) : '';
+        if (!preg_match('/\tPHPSESSID\t(\S+)/', $jar, $m)) {
+            return '';
+        }
+        $fichier = getenv('BIBLIO_SESSIONS') . '/sess_' . $m[1];
+        return is_file($fichier) ? file_get_contents($fichier) : '';
     }
 
     private function jetonCsrf(): string
     {
         if ($this->csrf === null) {
-            $this->get('/');
-        }
-        if ($this->csrf === null) {
-            $this->get('/connexion');
+            $this->get('/mot-de-passe-oublie'); // page de Mandresy avec un formulaire, connecte ou pas
         }
         return (string) $this->csrf;
     }

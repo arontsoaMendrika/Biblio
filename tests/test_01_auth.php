@@ -1,45 +1,47 @@
 <?php
-// Besoin 1 (partie Mandresy) : limite de tentatives, mot de passe oublie, verification d'email
+// Besoin 1 (partie Mandresy) : limite de tentatives, mot de passe oublie, verification d'email.
+// La connexion / deconnexion est a Mendrika : la limite de tentatives est testee en appelant
+// directement les fonctions que sa page devra appeler (voir le haut de app/routes/auth.php).
 
-test('connexion puis deconnexion', function () {
-    $n = new Navigateur();
-    $n->connecter('hery@univ.example');
-    $accueil = $n->get('/');
-    verifier($accueil->contient('Deconnexion'), 'le bouton Deconnexion devrait etre la');
-    $r = $n->post('/deconnexion');
-    verifier_egal(303, $r->code, 'code de la deconnexion');
-    verifier($n->get('/')->contient('Connexion'), 'apres deconnexion on doit voir le lien Connexion');
+test('limite de tentatives : 4 echecs passent, le 5e bloque le compte depuis cette ip seulement', function () {
+    $sortie = executer_app('
+        effacer_echecs("lalaina@univ.example");
+        for ($i = 0; $i < 4; $i++) { noter_echec("lalaina@univ.example", "10.0.0.7"); }
+        echo minutes_blocage("lalaina@univ.example", "10.0.0.7"), "|";
+        noter_echec("lalaina@univ.example", "10.0.0.7");
+        echo minutes_blocage("lalaina@univ.example", "10.0.0.7"), "|";
+        echo minutes_blocage("hery@univ.example", "10.0.0.7"), "|";
+        echo minutes_blocage("lalaina@univ.example", "10.0.0.8");
+    ');
+    [$apres4, $apres5, $autreCompte, $autreIp] = array_map('intval', explode('|', trim($sortie)));
+    verifier_egal(0, $apres4, 'pas bloque apres 4 echecs');
+    verifier($apres5 >= 14 && $apres5 <= 15, "bloque environ 15 minutes apres 5 echecs (obtenu $apres5)");
+    // pas de blocage de tout le monde : sinon n'importe qui pourrait bloquer le compte d'un autre
+    verifier_egal(0, $autreCompte, 'un autre compte depuis la meme ip');
+    verifier_egal(0, $autreIp, 'le meme compte depuis une autre ip');
 });
 
-test('mauvais mot de passe et email inconnu donnent le meme message', function () {
-    $a = (new Navigateur())->post('/connexion', ['email' => 'hery@univ.example', 'mot_de_passe' => 'faux']);
-    $b = (new Navigateur())->post('/connexion', ['email' => 'personne@univ.example', 'mot_de_passe' => 'faux']);
-    verifier_egal($a->code, $b->code, 'meme code http');
-    verifier($a->contient('Email ou mot de passe incorrect.'), 'message attendu pour le mauvais mot de passe');
-    verifier($b->contient('Email ou mot de passe incorrect.'), 'message attendu pour l\'email inconnu');
-    verifier(!$b->contient('inconnu') && !$b->contient('existe pas'), 'le message ne doit pas dire que le compte existe pas');
+test('limite de tentatives : 20 echecs depuis une ip la bloquent pour tous les emails', function () {
+    $sortie = executer_app('
+        for ($i = 0; $i < 20; $i++) { noter_echec("faux$i@univ.example", "10.0.0.9"); }
+        echo minutes_blocage("hery@univ.example", "10.0.0.9");
+    ');
+    verifier((int) trim($sortie) > 0, 'ip bloquee');
 });
 
-test('apres 5 echecs la connexion est refusee meme avec le bon mot de passe', function () {
-    sql('DELETE FROM tentatives_connexion');
-    $n = new Navigateur();
-    for ($i = 0; $i < 5; $i++) {
-        $n->post('/connexion', ['email' => 'lalaina@univ.example', 'mot_de_passe' => 'mauvais' . $i]);
-    }
-    $r = $n->post('/connexion', ['email' => 'lalaina@univ.example', 'mot_de_passe' => 'Biblio2026!']);
-    verifier_egal(429, $r->code, 'code quand on est bloque');
-    verifier($r->contient('Trop de tentatives'), 'message de blocage attendu');
-    // un autre compte depuis la meme ip marche encore (pas de blocage de tout le monde)
-    $autre = (new Navigateur())->post('/connexion', ['email' => 'hery@univ.example', 'mot_de_passe' => 'Biblio2026!']);
-    verifier_egal(303, $autre->code, 'un autre compte ne doit pas etre bloque');
-});
-
-test('le blocage s\'arrete apres 15 minutes', function () {
-    // on vieillit les echecs de 16 minutes
+test('le blocage s\'arrete apres 15 minutes, et un succes efface les echecs', function () {
     sql("UPDATE tentatives_connexion SET tente_le = datetime('now', '-16 minutes')");
-    $r = (new Navigateur())->post('/connexion', ['email' => 'lalaina@univ.example', 'mot_de_passe' => 'Biblio2026!']);
-    verifier_egal(303, $r->code, 'on doit pouvoir se reconnecter');
+    verifier_egal('0', trim(executer_app('echo minutes_blocage("lalaina@univ.example", "10.0.0.7");')), 'plus bloque apres 16 minutes');
+
+    $sortie = executer_app('
+        for ($i = 0; $i < 5; $i++) { noter_echec("hery@univ.example", "10.0.0.7"); }
+        effacer_echecs("hery@univ.example", "10.0.0.7");
+        echo minutes_blocage("hery@univ.example", "10.0.0.7");
+    ');
+    verifier_egal('0', trim($sortie), 'effacer_echecs (appele apres une connexion reussie) debloque');
 });
+
+en_attente('la page de connexion refuse avec le code 429 et un message apres 5 echecs', 'POST /connexion est a Mendrika');
 
 test('aucun mot de passe lisible dans la base', function () {
     foreach (sql('SELECT email, mot_de_passe FROM utilisateurs') as $u) {
@@ -49,13 +51,13 @@ test('aucun mot de passe lisible dans la base', function () {
     verifier_egal(0, (int) sql_valeur("SELECT COUNT(*) FROM jetons WHERE length(hash_jeton) <> 64"), 'les jetons doivent etre haches');
 });
 
-test('compte pas verifie : connexion refusee et lien de verification envoye', function () {
-    $n = new Navigateur();
-    $r = $n->post('/connexion', ['email' => 'fanja@univ.example', 'mot_de_passe' => 'Biblio2026!']);
-    verifier_egal(403, $r->code, 'code pour un email pas verifie');
+test('verification de l\'email : le lien du mail confirme l\'adresse, une seule fois', function () {
+    // c'est ce que la connexion (Mendrika) appelle pour un compte pas verifie, et l'inscription aussi
+    executer_app('envoyer_verification_email(une_ligne("SELECT id, email FROM utilisateurs WHERE email = :e", ["e" => "fanja@univ.example"]));');
     $mail = dernier_mail_pour('fanja@univ.example');
     verifier($mail !== null && $mail['lien'] !== null, 'un mail avec un lien doit etre envoye');
 
+    $n = new Navigateur();
     $chemin = parse_url($mail['lien'], PHP_URL_PATH);
     $page = $n->get($chemin);
     verifier_egal(200, $page->code, 'la page de verification doit s\'ouvrir');
@@ -64,8 +66,9 @@ test('compte pas verifie : connexion refusee et lien de verification envoye', fu
     $n->post($chemin);
     verifier_egal(1, (int) sql_valeur("SELECT email_verifie FROM utilisateurs WHERE email = 'fanja@univ.example'"), 'email verifie apres le bouton');
     verifier_egal(410, $n->get($chemin)->code, 'le lien ne marche qu\'une fois');
-    $n->connecter('fanja@univ.example');
 });
+
+en_attente('la connexion d\'un compte pas verifie est refusee et renvoie un lien', 'POST /connexion est a Mendrika');
 
 test('mot de passe oublie : meme reponse que le compte existe ou pas', function () {
     $a = (new Navigateur())->post('/mot-de-passe-oublie', ['email' => 'hery@univ.example']);
@@ -90,9 +93,9 @@ test('mot de passe oublie : le lien permet de changer le mot de passe une seule 
     verifier_egal(303, $ok->code, 'changement accepte');
     verifier_egal(410, $n->get($chemin)->code, 'le lien ne doit plus marcher');
 
-    $ancien = (new Navigateur())->post('/connexion', ['email' => 'hery@univ.example', 'mot_de_passe' => 'Biblio2026!']);
-    verifier_egal(401, $ancien->code, 'l\'ancien mot de passe ne marche plus');
-    (new Navigateur())->connecter('hery@univ.example', 'NouveauMdp2026');
+    $hash = sql_valeur("SELECT mot_de_passe FROM utilisateurs WHERE email = 'hery@univ.example'");
+    verifier(password_verify('NouveauMdp2026', $hash), 'le nouveau mot de passe est enregistre (hache)');
+    verifier(!password_verify('Biblio2026!', $hash), 'l\'ancien mot de passe ne marche plus');
 });
 
 test('un lien expire est refuse', function () {
@@ -103,7 +106,7 @@ test('un lien expire est refuse', function () {
 });
 
 test('un formulaire sans jeton csrf est refuse', function () {
-    $r = (new Navigateur())->post('/connexion', ['email' => 'hery@univ.example', 'mot_de_passe' => 'x'], false);
+    $r = (new Navigateur())->post('/mot-de-passe-oublie', ['email' => 'hery@univ.example'], false);
     verifier_egal(403, $r->code, 'csrf manquant');
     verifier($r->contient('Formulaire expire'), 'message clair attendu');
 });

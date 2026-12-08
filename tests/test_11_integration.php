@@ -6,7 +6,6 @@ function bibliothecaire(): Navigateur
 {
     $n = new Navigateur();
     $n->connecter('gestion@biblio.example');
-    $n->get('/'); // consomme le message "connecte"
     return $n;
 }
 

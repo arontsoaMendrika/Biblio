@@ -1,99 +1,95 @@
 <?php
-// Besoin 5 (partie Mandresy) : fiche livre, historique sans donnees perso, actions selon droits, requetes constantes
+// Besoin 5 (partie Mandresy) : historique sans donnees perso, actions selon les droits, requetes constantes.
+// La page fiche /livres/@id (infos, exemplaires, dispo, id inconnu) est a Mendrika : on teste les deux
+// morceaux qu'elle va inclure (livres/_actions et livres/_historique) en les rendant directement.
 
-test('la fiche affiche les infos principales et la disponibilite', function () {
-    $r = (new Navigateur())->get('/livres/4'); // La Peste : 2 exemplaires, aucun pret en cours
-    verifier_egal(200, $r->code, 'code');
-    foreach (['La Peste', 'Albert Camus', 'Roman', '978-2-0000-0000-4', '2 exemplaires disponibles sur 2'] as $texte) {
-        verifier($r->contient($texte), "la fiche doit contenir « $texte »");
-    }
-});
+// html des morceaux de Mandresy pour un livre, vus par ce compte (null = visiteur),
+// suivi du nombre de requetes faites par l'historique
+function morceaux_fiche(int $livreId, ?string $email): string
+{
+    $id = $email ? (int) sql_valeur('SELECT id FROM utilisateurs WHERE email = :e', ['e' => $email]) : 0;
+    return executer_app("
+        Flight::request()->base = '';
+        \$_SESSION = $id ? ['utilisateur_id' => $id] : [];
+        \$u = utilisateur_courant();
+        echo vue('livres/_actions', ['livre' => livre_par_id($livreId), 'u' => \$u]);
+        \$avant = nb_requetes();
+        \$historique = historique_livre($livreId, \$u);
+        \$nb = nb_requetes() - \$avant;
+        echo vue('livres/_historique', ['historique' => \$historique]);
+        echo \"<!--requetes historique : \$nb-->\";
+    ");
+}
 
-test('un id inexistant donne une page 404 claire (pas une erreur technique)', function () {
-    $r = (new Navigateur())->get('/livres/99999');
-    verifier_egal(404, $r->code, 'code');
-    verifier($r->contient('Aucun ouvrage ne porte le numero 99999'), 'message clair');
-    verifier(!$r->contient('Exception') && !$r->contient('SQL'), 'pas de detail technique');
-    verifier_egal(404, (new Navigateur())->get('/livres/abc')->code, 'id pas numerique');
-});
+function texte_html(string $html): string
+{
+    return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8')));
+}
 
-test('le nombre de requetes de la fiche ne depend pas du nombre de prets', function () {
-    $n = new Navigateur();
-    $n->connecter('gestion@biblio.example');
-    $avant = $n->get('/livres/2')->entete('X-Nb-Requetes');
+test('l\'historique se fait en une requete, quel que soit le nombre de prets', function () {
+    $avant = morceaux_fiche(2, 'gestion@biblio.example');
     // on ajoute 40 prets rendus sur le livre 2
     for ($i = 0; $i < 40; $i++) {
         sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue, date_retour_effective)
              VALUES (:a, 2, '2026-01-01', '2026-01-15', '2026-01-10')", ['a' => 1 + $i % 3]);
     }
-    $apres = $n->get('/livres/2');
-    verifier($avant !== null, 'entete X-Nb-Requetes absente (BIBLIO_DEBUG=1 ?)');
-    verifier_egal($avant, $apres->entete('X-Nb-Requetes'), 'meme nombre de requetes');
-    verifier((int) $apres->entete('X-Nb-Requetes') <= 4, 'pas plus de 4 requetes pour la fiche');
-    verifier($apres->contient('41 prets au total, voici les 10 derniers'), 'historique limite aux 10 derniers');
+    $apres = morceaux_fiche(2, 'gestion@biblio.example');
+    verifier(str_contains($avant, '<!--requetes historique : 1-->'), 'une seule requete avant');
+    verifier(str_contains($apres, '<!--requetes historique : 1-->'), 'toujours une seule requete avec 40 prets de plus');
+    verifier(str_contains(texte_html($apres), '41 prets au total, voici les 10 derniers'), 'historique limite aux 10 derniers');
 });
 
 test('un etudiant ne voit pas qui a emprunte le livre (sauf lui)', function () {
-    $n = new Navigateur();
-    $n->connecter('hery@univ.example');
     // livre 3 : pret en cours de hery + on ajoute des prets rendus de lalaina (2) et fanja (3)
     sql("INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue, date_retour_effective) VALUES
          (2, 3, '2026-10-01', '2026-10-15', '2026-10-14'), (3, 3, '2026-11-02', '2026-11-16', '2026-11-20')");
-    $r = $n->get('/livres/3');
-    verifier($r->contient('Vous'), 'son propre pret est signale');
-    verifier($r->contient('Un lecteur'), 'les autres sont anonymes');
+    $html = morceaux_fiche(3, 'hery@univ.example');
+    verifier(str_contains($html, '>Vous</a>'), 'son propre pret est signale');
+    verifier(str_contains($html, 'Un lecteur'), 'les autres sont anonymes');
     foreach (['Rasoa', 'Lalaina', 'Randria', 'Fanja', 'C0002', 'C0003', 'lalaina@univ.example'] as $perso) {
-        verifier(!$r->contient($perso), "donnee perso visible : $perso");
+        verifier(!str_contains($html, $perso), "donnee perso visible : $perso");
     }
 });
 
 test('un visiteur ne voit aucun nom non plus', function () {
-    $r = (new Navigateur())->get('/livres/3');
-    verifier(!str_contains($r->corps, '>Vous</a>'), 'pas de "Vous" pour un visiteur');
+    $html = morceaux_fiche(3, null);
+    verifier(!str_contains($html, '>Vous</a>'), 'pas de "Vous" pour un visiteur');
     foreach (['Rakoto', 'Rasoa', 'Randria'] as $perso) {
-        verifier(!$r->contient($perso), "visible par un visiteur : $perso");
+        verifier(!str_contains($html, $perso), "visible par un visiteur : $perso");
     }
+    verifier(str_contains($html, 'Connectez-vous'), 'invitation a se connecter a la place des actions');
 });
 
-test('aucune donnee sensible dans la page (hash, champs internes)', function () {
-    $n = new Navigateur();
-    $n->connecter('admin@biblio.example');
-    $r = $n->get('/livres/3');
+test('aucune donnee sensible dans les morceaux de la fiche (hash, champs internes)', function () {
+    $html = morceaux_fiche(3, 'admin@biblio.example');
     foreach (['$2y$', 'mot_de_passe', 'hash_jeton', 'adherent_id'] as $interne) {
-        verifier(!str_contains($r->corps, $interne), "champ interne dans la page : $interne");
+        verifier(!str_contains($html, $interne), "champ interne dans la page : $interne");
     }
 });
 
 test('le bibliothecaire voit les adherents et l\'action "Enregistrer un pret", pas l\'etudiant', function () {
-    $g = new Navigateur();
-    $g->connecter('gestion@biblio.example');
-    $r = $g->get('/livres/1'); // Presque-songes : 2 exemplaires, 1 prete a Lalaina Rasoa
-    verifier($r->contient('Rasoa'), 'noms visibles pour le bibliothecaire');
-    verifier(str_contains($r->corps, '/emprunts/nouveau?livre=1'), 'lien vers le nouveau pret');
+    $r = morceaux_fiche(1, 'gestion@biblio.example'); // Presque-songes : 2 exemplaires, 1 prete a Lalaina Rasoa
+    verifier(str_contains($r, 'Rasoa'), 'noms visibles pour le bibliothecaire');
+    verifier(str_contains($r, '/emprunts/nouveau?livre=1'), 'lien vers le nouveau pret');
+    verifier(!str_contains($r, 'Supprimer definitivement'), 'pas de suppression pour le gestionnaire');
 
-    $indispo = $g->get('/livres/3'); // L'Etranger : son seul exemplaire est prete
-    verifier(str_contains($indispo->corps, 'aria-disabled="true"'), 'bouton desactive si plus d\'exemplaire');
-    verifier($indispo->contient('Prochain retour prevu le 15/12/2026'), 'date du prochain retour');
+    $indispo = morceaux_fiche(3, 'gestion@biblio.example'); // L'Etranger : son seul exemplaire est prete
+    verifier(str_contains($indispo, 'aria-disabled="true"'), 'bouton desactive si plus d\'exemplaire');
 
-    $e = new Navigateur();
-    $e->connecter('hery@univ.example');
-    verifier(!str_contains($e->get('/livres/1')->corps, '/emprunts/nouveau'), 'pas d\'action de gestion pour l\'etudiant');
+    verifier(str_contains(morceaux_fiche(1, 'admin@biblio.example'), '/livres/1/supprimer'), 'suppression pour l\'admin');
+    verifier(!str_contains(morceaux_fiche(1, 'hery@univ.example'), '/emprunts/nouveau'), 'pas d\'action de gestion pour l\'etudiant');
 });
 
-test('l\'adresse de la fiche est partageable (meme contenu dans un autre navigateur)', function () {
-    $a = (new Navigateur())->get('/livres/2');
-    $b = (new Navigateur())->get('/livres/2');
-    verifier_egal(200, $b->code, 'code');
-    verifier($a->contient('La Carte et le Territoire') && $b->contient('La Carte et le Territoire'), 'meme fiche');
-});
+en_attente('la fiche livre affiche les infos, la disponibilite et les morceaux de Mandresy', 'la page /livres/@id est a Mendrika');
 
 test('"Retour au catalogue" garde la recherche et les filtres', function () {
-    $n = new Navigateur();
-    $n->get('/livres', ['q' => 'camus', 'dispo' => '1']);
-    $r = $n->get('/livres/3');
-    verifier(str_contains($r->corps, 'href="/livres?q=camus&amp;dispo=1"'), 'lien retour avec les filtres');
-    $retour = $n->get('/livres?q=camus&dispo=1');
-    verifier(str_contains($retour->corps, 'value="camus"') && str_contains($retour->corps, 'checked'), 'filtres toujours la');
+    $chemin = executer_app('
+        $_SESSION = [];
+        Flight::request()->query->setData(["q" => "camus", "dispo" => "1", "page" => "1"]);
+        memoriser_filtres_catalogue(filtres_catalogue());
+        echo chemin_retour_catalogue();
+    ');
+    verifier_egal('/livres?q=camus&dispo=1', trim($chemin), 'adresse de retour avec les filtres');
 });
 
 test('fiche adherent : reservee au bibliothecaire, 404 si inconnu', function () {

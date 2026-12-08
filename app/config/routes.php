@@ -12,11 +12,16 @@ use flight\net\Router;
 
 $adherents = new AdherentController(new AdherentModel($app->db()));
 
-// Les autres routes (accueil "/", connexion, catalogue, prets, tableau de bord, parametres...)
-// sont dans app/routes/*.php, chargees par app/bootstrap.php. La page 404 des adresses inconnues
-// aussi (page_404() dans app/vue.php, avec le menu et un lien vers l'accueil et le catalogue).
+Flight::map('notFound', function () use ($adherents) {
+    $adherents->introuvable();
+});
+
+// Les routes de Mandresy (prets, tableau de bord, parametres, mot de passe oublie...)
+// sont dans app/routes/*.php, chargees par app/bootstrap.php.
 
 $router->group('', function (Router $router) use ($adherents) {
+
+    $router->get('/', [$adherents, 'accueil']);
 
     // --- Adhérents (les droits sont verifies dans AdherentController) ---
     $router->get('/adherents', [$adherents, 'liste']);
