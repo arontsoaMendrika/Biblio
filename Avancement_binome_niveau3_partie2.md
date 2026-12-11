@@ -50,14 +50,41 @@
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 11/12/2026 | ETU 2 |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Restauration d'un élément | [x] | 11/12/2026 | ETU 2 |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 11/12/2026 | ETU 2 |
+| Restauration et suppression définitive écrites dans le journal | [x] | 11/12/2026 | ETU 2 |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 11/12/2026 | les deux |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+**Regle : la suppression logique ne descend jamais sur les lignes liees, donc la restauration n'a rien a remonter.**
+
+Chez nous l'equivalent du client c'est l'adherent et l'equivalent de la commande c'est le pret
+(table `emprunts`). Quand on met un adherent a la corbeille, on touche uniquement sa ligne
+(`actif = 0` et `supprime_le` rempli) : ses prets restent dans la table, avec leur historique de
+statuts. Pareil pour un livre. Du coup restaurer = remettre `supprime_le` a NULL, et tout ce qui
+etait accroche est deja la, rien a reparer.
+
+On a hesite avec la cascade (supprimer l'adherent -> ses prets passent aussi a la corbeille, et la
+restauration les remonte). On l'a pas prise pour trois raisons :
+
+1. Un pret est une trace comptable de la bibliotheque. Si on le cache parce que l'adherent est
+   supprimer, les chiffres du tableau de bord et l'historique du livre changent tout seuls, et on
+   ne comprend plus pourquoi « Prets sur la periode » a baisser d'un coup.
+2. Avec la cascade il faut retenir quelles lignes ont ete cachees PAR la cascade et lesquelles
+   l'etaient deja avant, sinon la restauration remonte des prets qu'un gestionnaire avait caches
+   exprès. Ca demande une colonne de plus (ou une table) juste pour ca.
+3. Le cote vue est plus simple a expliquer : la corbeille ne contient que ce qu'on a vraiment
+   supprime, pas des lignes entrainees par autre chose.
+
+Pour que ca tienne, deux garde-fous :
+
+- on refuse de mettre a la corbeille un adherent qui a encore des prets en cours (il doit d'abord
+  rendre ses livres), et un livre qui a des prets en cours ;
+- la suppression definitive (admin) est refusee des qu'il y a au moins un pret dans l'historique,
+  en cours ou rendu : la ligne liee resterait orpheline et on perdrait l'historique de l'autre
+  cote. C'est verifie une 2e fois dans la transaction, au cas ou un pret arrive entre l'ecran de
+  confirmation et le clic.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 

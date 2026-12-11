@@ -89,3 +89,55 @@ function raison_refus_purge(string $type, int $nbLies): ?string
     }
     return "cet adherent a $nbLies pret(s) dans l'historique : le vider effacerait l'historique du livre";
 }
+
+// ---------- lire un element precis de la corbeille ----------
+// on renvoie toujours les memes cles (id, libelle, details, supprime_le, nb_lies)
+// pour que les routes de restauration / vidage soient les memes pour les deux types.
+function element_corbeille(string $type, int $id): ?array
+{
+    if ($type === 'adherent') {
+        return une_ligne(
+            "SELECT id, prenom || ' ' || nom AS libelle,
+                    'carte ' || numero_carte || ', ' || email AS details, supprime_le,
+                    (SELECT COUNT(*) FROM emprunts e WHERE e.adherent_id = adherents.id) AS nb_lies
+             FROM adherents WHERE id = :id AND supprime_le IS NOT NULL",
+            ['id' => $id]
+        );
+    }
+    return une_ligne(
+        "SELECT id, titre AS libelle,
+                'ISBN ' || COALESCE(isbn, '-') || ', ' || exemplaires || ' exemplaire(s)' AS details, supprime_le,
+                (SELECT COUNT(*) FROM emprunts e WHERE e.livre_id = livres.id) AS nb_lies
+         FROM livres WHERE id = :id AND supprime_le IS NOT NULL",
+        ['id' => $id]
+    );
+}
+
+// ---------- restauration ----------
+// On remet juste supprime_le a NULL (et actif = 1 pour un adherent). Rien d'autre :
+// les prets et l'historique n'ont jamais ete supprimes, ils sont deja rattaches.
+function restaurer_element(string $type, int $id): void
+{
+    if ($type === 'adherent') {
+        requete('UPDATE adherents SET actif = 1, supprime_le = NULL WHERE id = :id AND supprime_le IS NOT NULL', ['id' => $id]);
+        return;
+    }
+    requete('UPDATE livres SET supprime_le = NULL WHERE id = :id AND supprime_le IS NOT NULL', ['id' => $id]);
+}
+
+// ---------- vidage definitif (administrateur) ----------
+function purger_element(string $type, int $id): void
+{
+    $table = $type === 'adherent' ? 'adherents' : 'livres';
+    requete("DELETE FROM $table WHERE id = :id AND supprime_le IS NOT NULL", ['id' => $id]);
+}
+
+// ---------- mise a la corbeille ----------
+function mettre_a_la_corbeille(string $type, int $id): void
+{
+    if ($type === 'adherent') {
+        requete("UPDATE adherents SET actif = 0, supprime_le = datetime('now', 'localtime') WHERE id = :id", ['id' => $id]);
+        return;
+    }
+    requete("UPDATE livres SET supprime_le = datetime('now', 'localtime') WHERE id = :id AND supprime_le IS NULL", ['id' => $id]);
+}
