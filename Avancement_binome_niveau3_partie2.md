@@ -49,7 +49,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 11/12/2026 | ETU 2 |
 | Restauration d'un élément | [ ] | … | … |
 | Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
 | Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
