@@ -1,7 +1,7 @@
 <h1><?= e(t('Parametres')) ?></h1>
 <p class="aide">Tous les reglages de votre compte sont sur cette page. Ils sont enregistres sur le serveur et vous les retrouvez a chaque connexion.</p>
 
-<nav class="sommaire" aria-label="Sections de la page">
+<nav class="sommaire" aria-label="<?= e(t('Sections de la page')) ?>">
     <a href="#compte"><?= e(t('Mon compte')) ?></a>
     <a href="#preferences"><?= e(t('Preferences')) ?></a>
     <a href="#notifications"><?= e(t('Notifications')) ?></a>
@@ -12,31 +12,31 @@
 <section class="carte" id="compte">
     <h2><?= e(t('Mon compte')) ?></h2>
     <dl class="infos">
-        <dt>Adresse email</dt><dd><?= e($u['email']) ?></dd>
-        <dt>Role</dt><dd><?= e($u['role']) ?> <small class="aide">(attribue par la bibliotheque, pas modifiable ici)</small></dd>
+        <dt><?= e(t('Adresse email')) ?></dt><dd><?= e($u['email']) ?></dd>
+        <dt><?= e(t('Role')) ?></dt><dd><?= e($u['role']) ?> <small class="aide">(attribue par la bibliotheque, pas modifiable ici)</small></dd>
     </dl>
 
-    <h3>Changer d'adresse email</h3>
+    <h3><?= e(t("Changer d'adresse email")) ?></h3>
     <?php if ($u['email_en_attente']): ?>
         <p class="flash flash-info" role="status">En attente de confirmation : <strong><?= e($u['email_en_attente']) ?></strong>. Ouvrez le lien recu sur cette adresse. En attendant, vous vous connectez toujours avec <?= e($u['email']) ?>.</p>
     <?php endif; ?>
     <form method="post" action="<?= e(url('/parametres/email')) ?>" novalidate data-valider data-envoi-unique>
         <?= champ_csrf() ?>
         <div class="champ">
-            <label for="nouvel_email">Nouvelle adresse</label>
+            <label for="nouvel_email"><?= e(t('Nouvelle adresse')) ?></label>
             <input type="email" id="nouvel_email" name="nouvel_email" value="<?= e($saisie['nouvel_email'] ?? '') ?>" required maxlength="190" autocomplete="email"
                    data-message-requis="Saisissez la nouvelle adresse."
                    data-message-format="Saisissez une adresse email valide (ex : prenom@univ.example)."<?= attr_erreur($erreurs, 'nouvel_email') ?>>
             <?= erreur_champ($erreurs, 'nouvel_email') ?>
         </div>
         <div class="champ">
-            <label for="mot_de_passe_actuel">Mot de passe actuel</label>
+            <label for="mot_de_passe_actuel"><?= e(t('Mot de passe actuel')) ?></label>
             <input type="password" id="mot_de_passe_actuel" name="mot_de_passe_actuel" required autocomplete="current-password"
                    data-message-requis="Retapez votre mot de passe pour confirmer que c'est bien vous."<?= attr_erreur($erreurs, 'mot_de_passe_actuel') ?>>
             <p class="aide">Pour changer d'adresse il faut retaper le mot de passe.</p>
             <?= erreur_champ($erreurs, 'mot_de_passe_actuel') ?>
         </div>
-        <button type="submit" class="bouton">Recevoir le lien de confirmation</button>
+        <button type="submit" class="bouton"><?= e(t('Recevoir le lien de confirmation')) ?></button>
     </form>
 </section>
 
@@ -45,17 +45,17 @@
     <form method="post" action="<?= e(url('/parametres/preferences')) ?>" data-envoi-unique>
         <?= champ_csrf() ?>
         <div class="champ">
-            <label for="langue">Langue du menu</label>
+            <label for="langue"><?= e(t('Langue du menu')) ?></label>
             <select id="langue" name="langue"<?= attr_erreur($erreurs, 'langue') ?>>
                 <?php foreach (LANGUES as $code => $nom): ?>
                     <option value="<?= e($code) ?>"<?= $u['langue'] === $code ? ' selected' : '' ?>><?= e($nom) ?></option>
                 <?php endforeach; ?>
             </select>
-            <p class="aide">Pour l'instant seuls le menu et l'entete sont traduits.</p>
+            <p class="aide">Les libelles principaux (menu, titres, boutons, entetes de tableaux) sont traduits. Le detail des pages et les messages restent en francais.</p>
             <?= erreur_champ($erreurs, 'langue') ?>
         </div>
         <div class="champ">
-            <label for="par_page">Lignes par page dans les listes</label>
+            <label for="par_page"><?= e(t('Lignes par page dans les listes')) ?></label>
             <select id="par_page" name="par_page"<?= attr_erreur($erreurs, 'par_page') ?>>
                 <?php foreach (CHOIX_PAR_PAGE as $n): ?>
                     <option value="<?= $n ?>"<?= (int) $u['par_page'] === $n ? ' selected' : '' ?>><?= $n ?></option>

@@ -3,7 +3,7 @@
 $estLivre = $type === 'livre';
 ?>
 <div class="entete-page">
-    <h1>Corbeille</h1>
+    <h1><?= e(t('Corbeille')) ?></h1>
     <p class="aide">
         Les elements supprimes ne sont pas effaces : ils sont juste caches des listes et du catalogue.
         Tant qu'ils sont ici, un gestionnaire peut les remettre en place.
@@ -18,10 +18,10 @@ $estLivre = $type === 'livre';
     </p>
 </div>
 
-<nav class="onglets" aria-label="Type d'element">
+<nav class="onglets" aria-label="<?= e(t("Type d'element")) ?>">
     <?php foreach (TYPES_CORBEILLE as $cle => $libelle): ?>
         <a href="<?= e(url('/corbeille', ['type' => $cle])) ?>"<?= $type === $cle ? ' aria-current="page" class="actif"' : '' ?>>
-            <?= e($libelle) ?> <span class="nb">(<?= (int) $compteurs[$cle] ?>)</span>
+            <?= e(t($libelle)) ?> <span class="nb">(<?= (int) $compteurs[$cle] ?>)</span>
         </a>
     <?php endforeach; ?>
 </nav>
@@ -37,11 +37,11 @@ $estLivre = $type === 'livre';
     <table>
         <thead>
             <tr>
-                <th><?= $estLivre ? 'Livre' : 'Adherent' ?></th>
-                <th><?= $estLivre ? 'Auteur / ISBN' : 'Carte / email' ?></th>
-                <th>Supprime le</th>
-                <th>Par</th>
-                <th>Actions</th>
+                <th><?= e(t($estLivre ? 'Livre' : 'Adherent')) ?></th>
+                <th><?= e(t($estLivre ? 'Auteur / ISBN' : 'Carte / email')) ?></th>
+                <th><?= e(t('Supprime le')) ?></th>
+                <th><?= e(t('Par')) ?></th>
+                <th><?= e(t('Actions')) ?></th>
             </tr>
         </thead>
         <tbody>
@@ -67,12 +67,12 @@ $estLivre = $type === 'livre';
                     <?php if (peut($u, 'restaurer')): ?>
                         <form method="post" action="<?= e(url('/corbeille/' . $type . '/' . $l['id'] . '/restaurer')) ?>" class="en-ligne" data-envoi-unique>
                             <?= champ_csrf() ?>
-                            <button type="submit" class="bouton petit">Restaurer</button>
+                            <button type="submit" class="bouton petit"><?= e(t('Restaurer')) ?></button>
                         </form>
                     <?php endif; ?>
                     <?php if (peut($u, 'purger_corbeille')): ?>
                         <?php if ($refus === null): ?>
-                            <a class="bouton petit danger" href="<?= e(url('/corbeille/' . $type . '/' . $l['id'] . '/supprimer')) ?>">Vider</a>
+                            <a class="bouton petit danger" href="<?= e(url('/corbeille/' . $type . '/' . $l['id'] . '/supprimer')) ?>"><?= e(t('Vider')) ?></a>
                         <?php else: ?>
                             <span class="aide">Vidage impossible : <?= e($refus) ?>.</span>
                         <?php endif; ?>

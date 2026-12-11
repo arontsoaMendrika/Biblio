@@ -67,7 +67,7 @@ $ariane = $ariane ?? [];
 </main>
 
 <footer class="pied">
-    Biblio - <?= e(t('bibliotheque universitaire')) ?> - projet binome ETU004081 / ETU004342
+    Biblio - <?= e(t('bibliotheque universitaire')) ?> - <?= e(t('projet binome')) ?> ETU004081 / ETU004342
 </footer>
 <!-- nonce obligatoire : la politique CSP de Mendrika (SecurityHeadersMiddleware) bloque les scripts sans -->
 <script src="<?= e(url('/js/app.js')) ?>" nonce="<?= e((string) Flight::get('csp_nonce')) ?>" defer></script>

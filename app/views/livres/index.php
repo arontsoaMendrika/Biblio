@@ -1,4 +1,4 @@
-<h1>Catalogue</h1>
+<h1><?= e(t('Catalogue')) ?></h1>
 <?php if ($f['alerte'] === 'stock_bas'): ?>
     <?php // on arrive depuis l'alerte du tableau de bord : on dit pourquoi la liste est filtree ?>
     <p class="bandeau-alerte" role="status">

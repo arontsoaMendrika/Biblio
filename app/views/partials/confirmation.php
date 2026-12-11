@@ -17,7 +17,7 @@
         <input type="hidden" name="confirmer" value="oui">
         <div class="actions">
             <button type="submit" class="bouton<?= !empty($danger) ? ' danger' : '' ?>"><?= e($bouton) ?></button>
-            <a class="bouton secondaire" href="<?= e(url($annuler)) ?>" autofocus>Annuler</a>
+            <a class="bouton secondaire" href="<?= e(url($annuler)) ?>" autofocus><?= e(t('Annuler')) ?></a>
         </div>
     </form>
 </section>

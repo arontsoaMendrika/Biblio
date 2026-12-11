@@ -96,6 +96,16 @@ INSERT INTO utilisateurs (email, mot_de_passe, role, adherent_id, email_verifie)
   ('lalaina@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 2, 1),
   ('fanja@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 3, 0);
 
+-- preferences de demo : une ligne par compte. lalaina est en anglais, pour montrer
+-- tout de suite que la langue est bien gardee en base et pas dans la session.
+INSERT INTO preferences_utilisateur (utilisateur_id, langue, par_page, notif_rappel, notif_retard)
+SELECT id,
+       CASE email WHEN 'lalaina@univ.example' THEN 'en' ELSE 'fr' END,
+       CASE email WHEN 'admin@biblio.example' THEN 50 ELSE 20 END,
+       1,
+       CASE email WHEN 'hery@univ.example' THEN 0 ELSE 1 END
+FROM utilisateurs;
+
 -- Etat initial de chaque pret de demonstration, puis transition vers "rendu" quand applicable.
 INSERT INTO historique_statuts_emprunt (emprunt_id, ancien_statut, nouveau_statut, utilisateur_id, change_le)
 SELECT id, NULL, 'en_cours', 2, date_emprunt || ' 09:00:00'
