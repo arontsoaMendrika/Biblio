@@ -38,8 +38,8 @@
 |---|---|---|---|
 | 1 | Corbeille et restauration | Terminé | 11/12/2026 |
 | 2 | Alertes du tableau de bord | Terminé | 11/12/2026 |
-| 3 | Préférences de l'utilisateur | En cours | … |
-| 4 | Gestion de la perte de connexion | À faire | … |
+| 3 | Préférences de l'utilisateur | Terminé | 11/12/2026 |
+| 4 | Gestion de la perte de connexion | En cours | … |
 | 5 | Contrôle qualité final | À faire | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
 
@@ -198,14 +198,41 @@ Le lien de chaque alerte :
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [x] | 11/12/2026 | ETU 2 |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
+| Choix de la langue (au moins deux langues pour les libellés principaux) | [x] | 11/12/2026 | ETU 2 |
 | Activation et désactivation des notifications | [x] | 08/12/2026 | ETU 2 |
 | Préférences enregistrées côté serveur | [x] | 11/12/2026 | ETU 2 |
 | Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [x] | 11/12/2026 | les deux |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
-…
+**Un fichier par langue dans `app/langues/`, qui renvoie un tableau `texte francais => traduction`.
+`app/langue.php` ne garde que le mecanisme (`LANGUES`, `langue_courante()`, `t()`), plus aucun texte.**
+
+Au depart le tableau des traductions etait une constante `TRADUCTIONS` dans `app/langue.php`. Ca
+marchait pour 20 libelles, mais le fichier melangeait le mecanisme et le contenu, et il grossissait
+a chaque ecran. On a sorti les textes : maintenant ajouter une langue = ajouter un fichier
+`app/langues/xx.php` + une ligne dans `LANGUES`, sans toucher au code, et une correction de
+traduction ne touche que le fichier de la langue concernee (plus lisible dans un diff git, et deux
+personnes peuvent traduire sans se gener).
+
+Deux choix a l'interieur de ca :
+
+- **Le francais n'a pas de fichier.** C'est la langue de reference, celle qui est ecrite
+  directement dans les vues (`<h1><?= e(t('Corbeille')) ?></h1>`). On evite d'avoir le meme texte
+  a deux endroits, qui finit toujours par se desynchroniser.
+- **La cle est le texte francais, pas un code** comme `menu.trash`. Avec un code, un libelle
+  oublie s'affiche « menu.trash » a l'ecran ; avec le texte francais en cle, `t()` retombe sur le
+  francais et la page reste lisible meme a moitie traduite. C'est teste
+  (`un texte pas traduit retombe sur le francais`). L'inconvenient, qu'on assume : si on corrige
+  une faute dans le texte francais d'une vue, il faut corriger la cle dans `en.php`, sinon la
+  traduction ne sort plus. Sur un projet plus gros on passerait aux codes avec un outil qui
+  verifie les cles manquantes.
+
+**Ce qui est traduit :** le menu, l'entete, le fil d'Ariane, le pied de page, et les libelles
+principaux (titres de page, boutons, entetes de tableaux, labels de formulaires) du catalogue, du
+tableau de bord, de la corbeille, du journal et des parametres. **Ce qui ne l'est pas :** le texte
+de detail des pages, les messages flash et les textes d'aide. C'est ecrit sur la page Parametres
+pour ne pas faire croire que tout le site est bilingue.
 
 ---
 
@@ -288,6 +315,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 11/12/2026 | 2 h 30 | Etapes 2 et 3 : les deux alertes du tableau de bord (stock bas avec seuil par ouvrage, prets en retard) avec leur lien vers la liste filtree, puis les preferences sorties dans la table `preferences_utilisateur` et les libelles principaux traduits en anglais (`app/langues/en.php`). | Etape 4 : la perte de connexion (message, saisie gardee, bouton reessayer, pas de doublon) | Le seuil de stock bas a 1 alertait sur 21 ouvrages sur 25 : on l'a passe a 0 et on a mis un seuil par ouvrage pour les livres de cours |
 | 11/12/2026 | 3 h | Etape 1 finie : colonne `supprime_le` sur `livres` et `adherents`, ecran `/corbeille` a deux onglets, restauration (gestionnaire) et vidage definitif (admin seul), les deux dans le journal. La suppression d'un livre et celle d'un adherent passent maintenant par la corbeille. 10 tests ajoutes dans `tests/test_12_corbeille.php`. | Etape 2 : les alertes du tableau de bord (seuil de stock bas, prets en retard, liens vers les listes filtrees) | Deux regressions trouvees par les tests et corrigees : le journal pointait vers la fiche d'un adherent parti a la corbeille (lien mort 404), et filtrer `actif = 1` dans `trouverAdherentParCarte` changeait le message « carte desactivee » en « carte inconnue » |
 
 ---

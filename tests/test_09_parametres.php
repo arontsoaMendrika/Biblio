@@ -151,3 +151,31 @@ test('la preference suit le compte et pas le navigateur', function () {
     $n2->connecter('gestion@biblio.example');
     verifier(str_contains($n2->get('/parametres')->corps, '<html lang="fr">'), 'l\'autre compte reste en francais');
 });
+
+test('les libelles principaux existent en francais et en anglais', function () {
+    $n = new Navigateur();
+    $n->connecter('gestion@biblio.example');
+
+    $n->post('/parametres/preferences', ['langue' => 'fr', 'par_page' => '20']);
+    $fr = [$n->get('/livres'), $n->get('/tableau-de-bord'), $n->get('/corbeille'), $n->get('/parametres')];
+    verifier($fr[0]->contient('Titre, auteur ou ISBN'), 'catalogue en francais');
+    verifier($fr[1]->contient('Tableau de bord') && $fr[1]->contient('Raccourcis'), 'tableau de bord en francais');
+    verifier($fr[2]->contient('Corbeille') && $fr[2]->contient('Supprime le'), 'corbeille en francais');
+    verifier($fr[3]->contient('Langue du menu'), 'parametres en francais');
+
+    $n->post('/parametres/preferences', ['langue' => 'en', 'par_page' => '20']);
+    $en = [$n->get('/livres'), $n->get('/tableau-de-bord'), $n->get('/corbeille'), $n->get('/parametres')];
+    verifier(str_contains($en[0]->corps, '<html lang="en">'), 'attribut lang de la page');
+    verifier($en[0]->contient('Title, author or ISBN') && $en[0]->contient('Search'), 'catalogue en anglais');
+    verifier($en[1]->contient('Dashboard') && $en[1]->contient('Shortcuts'), 'tableau de bord en anglais');
+    verifier($en[2]->contient('Trash') && $en[2]->contient('Deleted on') && $en[2]->contient('Restore'), 'corbeille en anglais');
+    verifier($en[3]->contient('Interface language') && $en[3]->contient('Save'), 'parametres en anglais');
+    $n->post('/parametres/preferences', ['langue' => 'fr', 'par_page' => '20']);
+});
+
+test('un texte pas traduit retombe sur le francais au lieu d\'afficher une cle', function () {
+    // « Caligula » n'est dans aucun fichier de langue : t() doit rendre le texte tel quel
+    verifier_egal('Caligula', trim(executer_app('$_SESSION["langue"] = "en"; echo t("Caligula");')), 'texte inconnu rendu tel quel');
+    verifier_egal('Trash', trim(executer_app('$_SESSION["langue"] = "en"; echo t("Corbeille");')), 'texte connu traduit');
+    verifier_egal('Corbeille', trim(executer_app('$_SESSION["langue"] = "zz"; echo t("Corbeille");')), 'langue inconnue -> francais');
+});

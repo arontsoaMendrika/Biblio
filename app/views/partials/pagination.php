@@ -7,7 +7,7 @@ $lien = fn(int $p) => url($chemin, $params + ($p > 1 ? ['page' => $p] : []));
 $debut = max(1, $page - 2);
 $fin = min($pages, $page + 2);
 ?>
-<nav class="pagination" aria-label="Pagination">
+<nav class="pagination" aria-label="<?= e(t('Pagination')) ?>">
     <?php if ($page > 1): ?>
         <a href="<?= e($lien($page - 1)) ?>" rel="prev">&larr; Precedente</a>
     <?php endif; ?>

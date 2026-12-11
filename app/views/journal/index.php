@@ -1,4 +1,4 @@
-<h1>Journal des actions</h1>
+<h1><?= e(t('Journal des actions')) ?></h1>
 <p class="aide">Les suppressions, archivages, restaurations, desactivations et reactivations, avec qui l'a fait et quand.</p>
 
 <?php if ($total === 0): ?>
@@ -9,7 +9,7 @@
 <?php else: ?>
     <p class="compteur"><?= $total ?> action<?= $total > 1 ? 's' : '' ?></p>
     <table>
-        <thead><tr><th>Date</th><th>Qui</th><th>Action</th><th>Sur</th><th>Details</th></tr></thead>
+        <thead><tr><th><?= e(t('Date')) ?></th><th><?= e(t('Qui')) ?></th><th><?= e(t('Action')) ?></th><th><?= e(t('Sur')) ?></th><th><?= e(t('Details')) ?></th></tr></thead>
         <tbody>
         <?php foreach ($lignes as $l): ?>
             <tr>

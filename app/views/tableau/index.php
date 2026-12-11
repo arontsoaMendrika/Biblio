@@ -7,14 +7,14 @@ $auLe = 'au ' . date_fr($p['au']);
 $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
 ?>
 <div class="entete-page">
-    <h1>Tableau de bord</h1>
+    <h1><?= e(t('Tableau de bord')) ?></h1>
     <p class="aide">Periode : <strong><?= e($p['libelle']) ?></strong> (<?= e($surPeriode) ?>). Calcule le <?= e(date('d/m/Y \a H:i')) ?> en <?= (int) $dureeMs ?> ms.</p>
 </div>
 
 <!-- filtres sur une ligne, au dessus des chiffres -->
 <form class="filtres carte" method="get" action="<?= e(url('/tableau-de-bord')) ?>">
     <div class="champ">
-        <label for="periode">Periode</label>
+        <label for="periode"><?= e(t('Periode')) ?></label>
         <select id="periode" name="periode">
             <?php foreach (PERIODES as $cle => $libelle): ?>
                 <option value="<?= e($cle) ?>"<?= $p['cle'] === (string) $cle ? ' selected' : '' ?>><?= e($libelle) ?></option>
@@ -29,7 +29,7 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
         <input type="date" id="au" name="au" value="<?= $p['cle'] === 'perso' ? e($p['au']) : '' ?>" max="<?= e($aujourdhui) ?>">
     </fieldset>
     <div class="actions">
-        <button type="submit" class="bouton">Afficher</button>
+        <button type="submit" class="bouton"><?= e(t('Afficher')) ?></button>
     </div>
 </form>
 
@@ -42,35 +42,35 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
 
 <?php if ($c !== null): ?>
 <!-- les 3 chiffres prioritaires, visibles sans defiler -->
-<section class="tuiles" aria-label="Chiffres principaux">
+<section class="tuiles" aria-label="<?= e(t('Chiffres principaux')) ?>">
     <article class="tuile">
-        <h2 class="tuile-label">Prets en cours (dans les temps)</h2>
+        <h2 class="tuile-label"><?= e(t('Prets en cours (dans les temps)')) ?></h2>
         <p class="tuile-valeur"><?= nombre($c['en_cours']) ?></p>
         <p class="tuile-source"><?= e($auLe) ?> · source : table emprunts</p>
-        <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'en_cours'])) ?>">Voir la liste</a><?php endif; ?>
+        <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'en_cours'])) ?>"><?= e(t('Voir la liste')) ?></a><?php endif; ?>
     </article>
     <article class="tuile tuile-critique">
-        <h2 class="tuile-label">Prets en retard</h2>
+        <h2 class="tuile-label"><?= e(t('Prets en retard')) ?></h2>
         <p class="tuile-valeur"><?= nombre($c['en_retard']) ?></p>
         <p class="tuile-source"><?= e($auLe) ?> · source : table emprunts</p>
-        <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Voir la liste</a><?php endif; ?>
+        <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>"><?= e(t('Voir la liste')) ?></a><?php endif; ?>
     </article>
     <article class="tuile">
-        <h2 class="tuile-label">Ouvrages au catalogue</h2>
+        <h2 class="tuile-label"><?= e(t('Ouvrages au catalogue')) ?></h2>
         <p class="tuile-valeur"><?= nombre($c['ouvrages']) ?></p>
         <p class="tuile-source"><?= e($auLe) ?> · source : table livres<?php if ($aJour): ?> · dont <?= nombre($nbIndisponibles) ?> indisponible<?= $nbIndisponibles > 1 ? 's' : '' ?> aujourd'hui<?php endif; ?></p>
-        <?php if ($aJour): ?><a href="<?= e(url('/livres')) ?>">Voir le catalogue</a><?php endif; ?>
+        <?php if ($aJour): ?><a href="<?= e(url('/livres')) ?>"><?= e(t('Voir le catalogue')) ?></a><?php endif; ?>
     </article>
 </section>
 
 <section class="tuiles secondaires" aria-label="Activite sur la periode">
     <article class="tuile">
-        <h2 class="tuile-label">Nouveaux prets sur la periode</h2>
+        <h2 class="tuile-label"><?= e(t('Nouveaux prets sur la periode')) ?></h2>
         <p class="tuile-valeur"><?= nombre($c['prets_periode']) ?></p>
         <p class="tuile-source"><?= e($surPeriode) ?> · source : table emprunts</p>
     </article>
     <article class="tuile">
-        <h2 class="tuile-label">Retours sur la periode</h2>
+        <h2 class="tuile-label"><?= e(t('Retours sur la periode')) ?></h2>
         <p class="tuile-valeur"><?= nombre($c['retours_periode']) ?></p>
         <p class="tuile-source"><?= e($surPeriode) ?> · dont <?= nombre($c['retours_tardifs']) ?> rendu<?= $c['retours_tardifs'] > 1 ? 's' : '' ?> en retard · source : table emprunts</p>
     </article>
@@ -149,7 +149,7 @@ $alertes = [
         'cle' => 'retards',
         'picto' => '!',
         'etat' => $retards['total'] > 0 ? 'alerte' : 'ok',
-        'titre' => 'Prets en retard',
+        'titre' => t('Prets en retard'),
         'resume' => $retards['total'] > 0
             ? 'Alerte : ' . nombre($retards['total']) . ' pret(s) en retard aujourd\'hui'
             : 'Rien a signaler : aucun pret en retard aujourd\'hui',
@@ -160,7 +160,7 @@ $alertes = [
         'cle' => 'stock',
         'picto' => '#',
         'etat' => $stockBas['total'] > 0 ? 'alerte' : 'ok',
-        'titre' => 'Stock bas',
+        'titre' => t('Stock bas'),
         'resume' => $stockBas['total'] > 0
             ? 'Alerte : ' . nombre($stockBas['total']) . ' ouvrage(s) en stock bas'
             : 'Rien a signaler : tous les ouvrages sont au dessus de leur seuil',
@@ -169,7 +169,7 @@ $alertes = [
     ],
 ];
 ?>
-<section class="bandeau-alertes" aria-label="Alertes">
+<section class="bandeau-alertes" aria-label="<?= e(t('Alertes')) ?>">
     <?php foreach ($alertes as $a): ?>
         <p class="alerte-ligne alerte-<?= e($a['etat']) ?>" <?= $a['etat'] === 'alerte' ? 'role="status"' : '' ?>>
             <span class="picto" aria-hidden="true"><?= e($a['etat'] === 'alerte' ? $a['picto'] : 'v') ?></span>
@@ -225,7 +225,7 @@ $alertes = [
     </section>
 
     <section class="carte">
-        <h2>Raccourcis</h2>
+        <h2><?= e(t('Raccourcis')) ?></h2>
         <ul class="raccourcis">
             <li><a href="<?= e(url('/emprunts')) ?>">Gerer les prets</a></li>
             <li><a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Relancer les retards</a></li>
