@@ -58,7 +58,7 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
     <article class="tuile">
         <h2 class="tuile-label">Ouvrages au catalogue</h2>
         <p class="tuile-valeur"><?= nombre($c['ouvrages']) ?></p>
-        <p class="tuile-source"><?= e($auLe) ?> · source : table livres<?php if ($aJour): ?> · dont <?= nombre($indisponibles['total']) ?> indisponible<?= $indisponibles['total'] > 1 ? 's' : '' ?> aujourd'hui<?php endif; ?></p>
+        <p class="tuile-source"><?= e($auLe) ?> · source : table livres<?php if ($aJour): ?> · dont <?= nombre($nbIndisponibles) ?> indisponible<?= $nbIndisponibles > 1 ? 's' : '' ?> aujourd'hui<?php endif; ?></p>
         <?php if ($aJour): ?><a href="<?= e(url('/livres')) ?>">Voir le catalogue</a><?php endif; ?>
     </article>
 </section>
@@ -138,14 +138,59 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
 </div>
 <?php endif; ?>
 
+<?php
+// ---- Alertes (niveau 3, partie 2, etape 2) ----
+// Chaque alerte : un pictogramme + un texte qui dit la meme chose (jamais la couleur
+// seule : en noir et blanc, ou pour quelqu'un qui distingue mal les couleurs, le mot
+// « Alerte » et le nombre restent lisibles), et un lien vers la liste filtree qui donne
+// exactement le meme nombre.
+$alertes = [
+    [
+        'cle' => 'retards',
+        'picto' => '!',
+        'etat' => $retards['total'] > 0 ? 'alerte' : 'ok',
+        'titre' => 'Prets en retard',
+        'resume' => $retards['total'] > 0
+            ? 'Alerte : ' . nombre($retards['total']) . ' pret(s) en retard aujourd\'hui'
+            : 'Rien a signaler : aucun pret en retard aujourd\'hui',
+        'regle' => 'Regle : pas encore rendu et la date de retour prevue est passee.',
+        'lien' => ['Voir les ' . nombre($retards['total']) . ' pret(s) en retard', url('/emprunts', ['statut' => 'retard'])],
+    ],
+    [
+        'cle' => 'stock',
+        'picto' => '#',
+        'etat' => $stockBas['total'] > 0 ? 'alerte' : 'ok',
+        'titre' => 'Stock bas',
+        'resume' => $stockBas['total'] > 0
+            ? 'Alerte : ' . nombre($stockBas['total']) . ' ouvrage(s) en stock bas'
+            : 'Rien a signaler : tous les ouvrages sont au dessus de leur seuil',
+        'regle' => 'Regle : exemplaires disponibles <= seuil d\'alerte (seuil general ' . SEUIL_STOCK_BAS_DEFAUT . ', ou celui du livre s\'il en a un).',
+        'lien' => ['Voir les ' . nombre($stockBas['total']) . ' ouvrage(s) en stock bas', url('/livres', ['alerte' => 'stock_bas'])],
+    ],
+];
+?>
+<section class="bandeau-alertes" aria-label="Alertes">
+    <?php foreach ($alertes as $a): ?>
+        <p class="alerte-ligne alerte-<?= e($a['etat']) ?>" <?= $a['etat'] === 'alerte' ? 'role="status"' : '' ?>>
+            <span class="picto" aria-hidden="true"><?= e($a['etat'] === 'alerte' ? $a['picto'] : 'v') ?></span>
+            <span><strong><?= e($a['titre']) ?> —</strong> <?= e($a['resume']) ?>.
+                <?php if ($a['etat'] === 'alerte'): ?>
+                    <a href="<?= e($a['lien'][1]) ?>"><?= e($a['lien'][0]) ?></a>
+                <?php endif; ?>
+            </span>
+        </p>
+    <?php endforeach; ?>
+</section>
+
 <div class="alertes">
     <section class="carte">
-        <h2>Prets en retard aujourd'hui</h2>
-        <?php if (!$retards): ?>
+        <h2><span class="picto" aria-hidden="true">!</span> Prets en retard aujourd'hui (<?= nombre($retards['total']) ?>)</h2>
+        <p class="aide"><?= e($alertes[0]['regle']) ?></p>
+        <?php if (!$retards['lignes']): ?>
             <p class="vide">Aucun pret en retard aujourd'hui.</p>
         <?php else: ?>
             <ul class="liste-alertes">
-                <?php foreach ($retards as $r): ?>
+                <?php foreach ($retards['lignes'] as $r): ?>
                     <li>
                         <a href="<?= e(url('/emprunts/' . $r['id'])) ?>"><?= e($r['titre']) ?></a>
                         - <a href="<?= e(url('/adherents/' . $r['adherent_id'])) ?>"><?= e($r['prenom'] . ' ' . $r['nom']) ?></a>
@@ -153,20 +198,29 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
                     </li>
                 <?php endforeach; ?>
             </ul>
-            <a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Tous les prets en retard</a>
+            <a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Tous les prets en retard (<?= nombre($retards['total']) ?>)</a>
         <?php endif; ?>
     </section>
 
     <section class="carte">
-        <h2>Ouvrages indisponibles aujourd'hui (<?= nombre($indisponibles['total']) ?>)</h2>
-        <?php if (!$indisponibles['lignes']): ?>
-            <p class="vide">Tous les ouvrages ont au moins un exemplaire disponible.</p>
+        <h2><span class="picto" aria-hidden="true">#</span> Ouvrages en stock bas (<?= nombre($stockBas['total']) ?>)</h2>
+        <p class="aide"><?= e($alertes[1]['regle']) ?></p>
+        <?php if (!$stockBas['lignes']): ?>
+            <p class="vide">Aucun ouvrage sous son seuil d'alerte.</p>
         <?php else: ?>
             <ul class="liste-alertes">
-                <?php foreach ($indisponibles['lignes'] as $l): ?>
-                    <li><a href="<?= e(url('/livres/' . $l['id'])) ?>"><?= e($l['titre']) ?></a> - retour prevu le <?= e(date_fr($l['prochain_retour'])) ?></li>
+                <?php foreach ($stockBas['lignes'] as $l): ?>
+                    <li>
+                        <a href="<?= e(url('/livres/' . $l['id'])) ?>"><?= e($l['titre']) ?></a>
+                        <?= (int) $l['disponibles'] ?> dispo sur <?= (int) $l['exemplaires'] ?>,
+                        seuil <?= (int) $l['seuil'] ?><?= $l['seuil_du_livre'] ? ' (propre a cet ouvrage)' : '' ?>
+                        <?php if ($l['prochain_retour']): ?>
+                            - prochain retour le <?= e(date_fr($l['prochain_retour'])) ?>
+                        <?php endif; ?>
+                    </li>
                 <?php endforeach; ?>
             </ul>
+            <a href="<?= e(url('/livres', ['alerte' => 'stock_bas'])) ?>">Tous les ouvrages en stock bas (<?= nombre($stockBas['total']) ?>)</a>
         <?php endif; ?>
     </section>
 
@@ -176,7 +230,9 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
             <li><a href="<?= e(url('/emprunts')) ?>">Gerer les prets</a></li>
             <li><a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Relancer les retards</a></li>
             <li><a href="<?= e(url('/livres', ['dispo' => '1'])) ?>">Nouveau pret (livres disponibles)</a></li>
+            <li><a href="<?= e(url('/livres', ['alerte' => 'stock_bas'])) ?>">Ouvrages a racheter (stock bas)</a></li>
             <li><a href="<?= e(url('/livres')) ?>">Catalogue</a></li>
+            <?php if (peut($u, 'voir_corbeille')): ?><li><a href="<?= e(url('/corbeille')) ?>">Corbeille</a></li><?php endif; ?>
             <?php if (peut($u, 'voir_journal')): ?><li><a href="<?= e(url('/journal')) ?>">Journal des actions</a></li><?php endif; ?>
         </ul>
     </section>

@@ -107,6 +107,13 @@ SELECT id, CASE WHEN date_retour_prevue < date_retour_effective THEN 'retard' EL
 FROM emprunts
 WHERE date_retour_effective IS NOT NULL;
 
+-- ===== niveau 3, partie 2 : seuils d'alerte propres a certains livres =====
+-- Par defaut le seuil general suffit (alerte quand il reste 0 exemplaire disponible).
+-- Les livres de cours sont tres demandes : on veut etre prevenu avant le dernier.
+UPDATE livres SET seuil_alerte = 1 WHERE isbn IN ('9782000000016', '9782000000019');
+-- Le Petit Prince est en 3 exemplaires et tourne beaucoup chez les etudiants
+UPDATE livres SET seuil_alerte = 1 WHERE isbn = '9782000000010';
+
 -- ===== niveau 3, partie 2 : corbeille =====
 -- On met deja deux elements dedans, sinon l'ecran est vide a la demo.
 -- L'adherent C0015 etait deja desactive dans le jeu de depart : on lui pose la date

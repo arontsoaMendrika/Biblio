@@ -22,7 +22,12 @@ CREATE TABLE livres (
   ajoute_le TEXT NOT NULL DEFAULT (date('now')),
   -- niveau 3 partie 2 : suppression logique. NULL = le livre est au catalogue,
   -- une date = il est dans la corbeille (plus visible, mais restaurable).
-  supprime_le TEXT
+  supprime_le TEXT,
+  -- niveau 3 partie 2 : seuil d'alerte de stock bas PROPRE A CE LIVRE, en nombre
+  -- d'exemplaires encore disponibles. NULL = on prend le seuil general
+  -- (SEUIL_STOCK_BAS_DEFAUT dans app/stats.php). On le met plus haut pour un livre
+  -- tres demande (un livre de cours a 5 exemplaires doit alerter avant le dernier).
+  seuil_alerte INTEGER CHECK (seuil_alerte IS NULL OR seuil_alerte >= 0)
 );
 CREATE INDEX idx_livres_titre ON livres (titre COLLATE NOCASE);
 CREATE INDEX idx_livres_categorie ON livres (categorie_id);

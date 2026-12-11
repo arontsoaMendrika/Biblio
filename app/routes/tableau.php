@@ -22,7 +22,8 @@ Flight::route('GET /tableau-de-bord', function () {
         'evolution' => calcul_mendrika('evolution', $p),
         'categories' => calcul_mendrika('prets_par_categorie', $p),
         'retards' => alertes_retards(),
-        'indisponibles' => alertes_indisponibles(),
+        'stockBas' => alertes_stock_bas(),
+        'nbIndisponibles' => nb_indisponibles(),
         'aujourdhui' => aujourdhui(),
     ];
     $donnees['dureeMs'] = (int) round((microtime(true) - $debut) * 1000);

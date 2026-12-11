@@ -61,6 +61,9 @@ function filtres_catalogue(): array
         'q' => $q,
         'categorie' => max(0, (int) entree('categorie', 0)),
         'dispo' => entree('dispo') === '1' ? '1' : '',
+        // niveau 3 partie 2 : la liste filtree ouverte par l'alerte de stock bas
+        // du tableau de bord (/livres?alerte=stock_bas)
+        'alerte' => entree('alerte') === 'stock_bas' ? 'stock_bas' : '',
         'page' => max(1, (int) entree('page', 1)),
     ];
 }
@@ -68,7 +71,7 @@ function filtres_catalogue(): array
 // filtres a remettre dans les liens (on enleve ceux qui sont vides)
 function params_filtres(array $f, array $sauf = []): array
 {
-    $params = ['q' => $f['q'], 'categorie' => $f['categorie'] ?: '', 'dispo' => $f['dispo'], 'page' => $f['page'] > 1 ? $f['page'] : ''];
+    $params = ['q' => $f['q'], 'categorie' => $f['categorie'] ?: '', 'dispo' => $f['dispo'], 'alerte' => $f['alerte'], 'page' => $f['page'] > 1 ? $f['page'] : ''];
     foreach ($sauf as $cle) {
         unset($params[$cle]);
     }
@@ -77,7 +80,7 @@ function params_filtres(array $f, array $sauf = []): array
 
 function filtres_actifs(array $f): bool
 {
-    return $f['q'] !== '' || $f['categorie'] > 0 || $f['dispo'] === '1';
+    return $f['q'] !== '' || $f['categorie'] > 0 || $f['dispo'] === '1' || $f['alerte'] !== '';
 }
 
 function conditions_catalogue(array $f): array
@@ -98,6 +101,12 @@ function conditions_catalogue(array $f): array
     }
     if ($f['dispo'] === '1') {
         $conditions[] = '(l.exemplaires - COALESCE(p.en_cours, 0)) > 0';
+    }
+    // meme condition que l'alerte du tableau de bord (alertes_stock_bas), pour que le
+    // nombre affiche sur l'alerte soit exactement celui de la liste qu'elle ouvre
+    if ($f['alerte'] === 'stock_bas') {
+        $conditions[] = '(l.exemplaires - COALESCE(p.en_cours, 0)) <= COALESCE(l.seuil_alerte, :seuil_alerte)';
+        $params['seuil_alerte'] = SEUIL_STOCK_BAS_DEFAUT;
     }
     return [$conditions ? 'WHERE ' . implode(' AND ', $conditions) : '', $params];
 }
