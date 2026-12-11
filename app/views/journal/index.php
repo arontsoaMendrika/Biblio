@@ -3,7 +3,6 @@
 
 <?php if ($total === 0): ?>
     <?= vue('partials/vide', [
-        'icone' => '&#128221;',
         'titre' => 'Aucune action enregistree pour le moment.',
         'texte' => "Des qu'un livre est supprime ou qu'un adherent est desactive, une ligne apparait ici.",
     ]) ?>

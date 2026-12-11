@@ -60,3 +60,11 @@ Après le signalement que `/livres` ne répondait pas, l'inspection a montré qu
 - Le serveur reste lancé à `http://127.0.0.1:8010` et utilise la base de démonstration temporaire `/tmp/biblio-niveau3-check.sqlite`.
 
 Cette tranche rétablit les écrans catalogue et fiche. Le tri n'est pas encore proposé dans le formulaire du catalogue; les filtres déjà présents fonctionnent côté serveur.
+
+## Séance du 11/12/2026 — simplification visuelle
+
+- Suppression des pictogrammes Unicode de livres, de recherche, d'avertissement, de réussite et d'erreur dans les états vides, statuts, formulaires, erreurs et tableau de bord. Les messages et libellés gardent leur sens sans symbole.
+- Refonte légère de public/css/style.css : palette bleu ardoise, fond plus doux, cartes et filtres avec relief discret, statuts lisibles par texte et couleur, états vides simplifiés et mise en page adaptée aux petits écrans.
+- Dans public/js/app.js, le message d'échec de recherche ne génère plus de croix décorative.
+
+Les changements locaux déjà présents dans les filtres, les données de démonstration et les autres documents d'avancement ont été préservés.

@@ -6,7 +6,7 @@
 <section class="carte">
     <h2>Historique des prets</h2>
     <?php if ($historique['total'] === 0): ?>
-        <?= vue('partials/vide', ['icone' => '&#128218;', 'titre' => "Ce livre n'a encore jamais ete emprunte.", 'texte' => 'Les prets apparaitront ici, du plus recent au plus ancien.']) ?>
+        <?= vue('partials/vide', ['titre' => "Ce livre n'a encore jamais ete emprunte.", 'texte' => 'Les prets apparaitront ici, du plus recent au plus ancien.']) ?>
     <?php else: ?>
         <p class="compteur">
             <?= $historique['total'] ?> pret<?= $historique['total'] > 1 ? 's' : '' ?> au total<?= $historique['total'] > count($historique['lignes']) ? ', voici les ' . count($historique['lignes']) . ' derniers' : '' ?>.

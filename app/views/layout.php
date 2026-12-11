@@ -20,7 +20,7 @@ $ariane = $ariane ?? [];
 <a class="lien-evitement" href="#contenu"><?= e(t('Aller au contenu')) ?></a>
 
 <div id="hors-ligne" class="bandeau-hors-ligne" role="alert" hidden>
-    <span aria-hidden="true">&#9888;</span> Vous etes hors ligne : les pages et les formulaires ne marcheront pas tant que la connexion n'est pas revenue.
+    Vous etes hors ligne : les pages et les formulaires ne marcheront pas tant que la connexion n'est pas revenue.
 </div>
 
 <header class="entete">

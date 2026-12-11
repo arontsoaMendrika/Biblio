@@ -2,7 +2,6 @@
 
 <?php if (!$u['adherent_id']): ?>
     <?= vue('partials/vide', [
-        'icone' => '&#128179;',
         'titre' => "Votre compte n'est pas relie a une carte d'adherent.",
         'texte' => "Vous n'avez donc pas d'emprunts. Passez a l'accueil de la bibliotheque pour faire votre carte.",
     ]) ?>
@@ -33,7 +32,7 @@
 
     <h2>Historique (<?= count($rendus) ?>)</h2>
     <?php if (!$rendus): ?>
-        <?= vue('partials/vide', ['icone' => '&#128218;', 'titre' => "Aucun livre rendu pour l'instant.", 'texte' => 'Les livres rendus apparaitront ici.']) ?>
+        <?= vue('partials/vide', ['titre' => "Aucun livre rendu pour l'instant.", 'texte' => 'Les livres rendus apparaitront ici.']) ?>
     <?php else: ?>
         <table>
             <thead><tr><th>Livre</th><th>Emprunte le</th><th>Rendu le</th></tr></thead>

@@ -50,7 +50,7 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
         <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'en_cours'])) ?>">Voir la liste</a><?php endif; ?>
     </article>
     <article class="tuile tuile-critique">
-        <h2 class="tuile-label"><span class="icone" aria-hidden="true">&#9888;</span> Prets en retard</h2>
+        <h2 class="tuile-label">Prets en retard</h2>
         <p class="tuile-valeur"><?= nombre($c['en_retard']) ?></p>
         <p class="tuile-source"><?= e($auLe) ?> · source : table emprunts</p>
         <?php if ($aJour): ?><a href="<?= e(url('/emprunts', ['statut' => 'retard'])) ?>">Voir la liste</a><?php endif; ?>
@@ -85,7 +85,7 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
         <h2>Prets et retards, par <?= e($g) ?></h2>
         <p class="aide">Prets comptes a la date d'emprunt, retards comptes a la date ou le livre devait etre rendu (rendu en retard ou toujours pas rendu).</p>
         <?php if ($g !== 'jour'): ?>
-            <p class="aide"><span aria-hidden="true">&#9432;</span> Le premier et le dernier point ne comptent qu'une partie <?= $g === 'mois' ? 'du mois' : 'de la semaine' ?> (la periode commence le <?= e(date_fr($p['du'])) ?> et s'arrete le <?= e(date_fr($p['au'])) ?>), ils sont donc plus bas que les autres.</p>
+            <p class="aide">Le premier et le dernier point ne comptent qu'une partie <?= $g === 'mois' ? 'du mois' : 'de la semaine' ?> (la periode commence le <?= e(date_fr($p['du'])) ?> et s'arrete le <?= e(date_fr($p['au'])) ?>), ils sont donc plus bas que les autres.</p>
         <?php endif; ?>
         <ul class="viz-legende">
             <li><span class="viz-cle serie-1" aria-hidden="true"></span> Prets</li>
@@ -140,9 +140,9 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
 
 <div class="alertes">
     <section class="carte">
-        <h2><span class="icone" aria-hidden="true">&#9888;</span> Prets en retard aujourd'hui</h2>
+        <h2>Prets en retard aujourd'hui</h2>
         <?php if (!$retards): ?>
-            <p class="vide"><span aria-hidden="true">&#10004;</span> Aucun pret en retard aujourd'hui.</p>
+            <p class="vide">Aucun pret en retard aujourd'hui.</p>
         <?php else: ?>
             <ul class="liste-alertes">
                 <?php foreach ($retards as $r): ?>
@@ -160,7 +160,7 @@ $surPeriode = 'du ' . date_fr($p['du']) . ' au ' . date_fr($p['au']);
     <section class="carte">
         <h2>Ouvrages indisponibles aujourd'hui (<?= nombre($indisponibles['total']) ?>)</h2>
         <?php if (!$indisponibles['lignes']): ?>
-            <p class="vide"><span aria-hidden="true">&#10004;</span> Tous les ouvrages ont au moins un exemplaire disponible.</p>
+            <p class="vide">Tous les ouvrages ont au moins un exemplaire disponible.</p>
         <?php else: ?>
             <ul class="liste-alertes">
                 <?php foreach ($indisponibles['lignes'] as $l): ?>

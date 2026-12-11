@@ -15,7 +15,6 @@
 
 <?php if ($total === 0): ?>
     <?= vue('partials/vide', [
-        'icone' => in_array($statut, ['retard', 'non_rendus'], true) ? '&#10004;' : '&#128214;',
         'titre' => [
             'non_rendus' => 'Tous les livres sont rendus, aucun pret en cours.',
             'en_cours' => 'Aucun pret en cours dans les temps.',

@@ -1,6 +1,6 @@
 <?php
 $onglets = ['' => 'Tous', 'en_cours' => 'En cours', 'retard' => 'En retard', 'rendu' => 'Rendus'];
-$libelles = ['en_cours' => 'En cours', 'retard' => '⚠ En retard', 'rendu' => 'Rendu'];
+$libelles = ['en_cours' => 'En cours', 'retard' => 'En retard', 'rendu' => 'Rendu'];
 ?>
 <h1>Emprunts (<?= (int) $total ?>)</h1>
 <p><a class="btn btn-principal" href="/emprunts/nouveau">+ Nouveau prêt</a></p>

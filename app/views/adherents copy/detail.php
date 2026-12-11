@@ -1,7 +1,7 @@
 <<<<<<< HEAD
 <?php
 $rendu = $emprunt['statut'] === 'rendu';
-$libelles = ['en_cours' => 'En cours', 'retard' => '⚠ En retard', 'rendu' => 'Rendu'];
+$libelles = ['en_cours' => 'En cours', 'retard' => 'En retard', 'rendu' => 'Rendu'];
 ?>
 <p class="fil"><a href="/emprunts">Emprunts</a> › Prêt n° <?= (int) $emprunt['id'] ?></p>
 <h1><?= e($emprunt['titre']) ?></h1>

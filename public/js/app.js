@@ -76,7 +76,6 @@
                         return; // remplacee par une recherche plus recente
                     }
                     cible.innerHTML = '<div class="flash flash-erreur" role="alert">'
-                        + '<span class="flash-icone" aria-hidden="true">&#10006;</span>'
                         + '<p class="flash-texte"><strong>Erreur :</strong> '
                         + (controleur.tropLong ? 'le serveur met trop de temps a repondre.' : 'impossible de charger les resultats (serveur injoignable ou connexion coupee).')
                         + '</p><button type="button" class="bouton petit" data-relancer>Reessayer</button></div>';

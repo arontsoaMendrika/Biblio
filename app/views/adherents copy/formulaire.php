@@ -9,7 +9,7 @@ $champs = [
 <h1><?= e($titreForm) ?></h1>
 
 <?php if (!empty($erreurs)): ?>
-  <p class="flash flash-erreur" role="alert"><strong>✖ Erreur :</strong> le formulaire contient <?= count($erreurs) ?> erreur(s). Corrigez-les puis réessayez.</p>
+  <p class="flash flash-erreur" role="alert"><strong>Erreur :</strong> le formulaire contient <?= count($erreurs) ?> erreur(s). Corrigez-les puis réessayez.</p>
 <?php endif; ?>
 
 <form method="post" action="<?= e($action) ?>" novalidate>
@@ -22,7 +22,7 @@ $champs = [
              <?= isset($erreurs[$nom]) ? 'aria-invalid="true" aria-describedby="err-' . $nom . '"' : '' ?>>
       <?php if ($aide !== ''): ?><small><?= e($aide) ?></small><?php endif; ?>
       <?php if (isset($erreurs[$nom])): ?>
-        <p class="erreur-champ" id="err-<?= $nom ?>" role="alert">✖ <?= e($erreurs[$nom]) ?></p>
+        <p class="erreur-champ" id="err-<?= $nom ?>" role="alert"><?= e($erreurs[$nom]) ?></p>
       <?php endif; ?>
     </div>
   <?php endforeach; ?>

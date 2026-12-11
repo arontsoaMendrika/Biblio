@@ -15,7 +15,6 @@
     $liens[] = ['Voir tout le catalogue', url('/livres')];
     ?>
     <?= vue('partials/vide', [
-        'icone' => '&#128269;',
         'titre' => 'Aucun ouvrage ne correspond'
             . ($f['q'] !== '' ? ' a « ' . $f['q'] . ' »' : ' a ces filtres')
             . ($f['dispo'] === '1' ? ' parmi les ouvrages disponibles' : '') . '.',

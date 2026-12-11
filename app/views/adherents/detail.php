@@ -31,7 +31,7 @@
           <td><?= e($em['titre']) ?></td>
           <td><?= e($em['date_emprunt']) ?></td>
           <td><?= e($em['date_retour_prevue']) ?></td>
-          <td><?= $rendu ? 'Rendu le ' . e($em['date_retour_effective']) : ($retard ? '⚠ En retard' : 'En cours') ?></td>
+          <td><?= $rendu ? 'Rendu le ' . e($em['date_retour_effective']) : ($retard ? 'En retard' : 'En cours') ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody>

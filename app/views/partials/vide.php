@@ -1,9 +1,8 @@
 <?php
 // etat "liste vide" commun a toutes les listes (besoin 10)
-// $titre, $texte (optionnel), $liens (optionnel : [[libelle, url], ...]), $icone (optionnel)
+// $titre, $texte (optionnel), $liens (optionnel : [[libelle, url], ...])
 ?>
 <div class="etat-vide" role="status">
-    <span class="etat-vide-icone" aria-hidden="true"><?= $icone ?? '&#128214;' ?></span>
     <div>
         <p class="etat-vide-titre"><?= e($titre) ?></p>
         <?php if (!empty($texte)): ?><p><?= e($texte) ?></p><?php endif; ?>
