@@ -1,7 +1,10 @@
 <?php
 // Parametres du compte (besoin 9, partie Mandresy) : preferences, langue, notifications, email.
 // On met a jour SEULEMENT les colonnes prevues : un champ "role" ou "id" envoye
-// dans la requete est ignore (il est jamais lu).
+// dans la requete est ignore (il est jamais lu). Depuis le niveau 3 partie 2, les
+// preferences sont dans la table preferences_utilisateur et plus en colonnes sur
+// `utilisateurs` : meme si quelqu'un trafique le formulaire, la requete ne touche
+// physiquement pas la table des comptes, donc ni le role ni le mot de passe.
 
 const CHOIX_PAR_PAGE = [10, 20, 50];
 
@@ -15,16 +18,27 @@ function enregistrer_preferences(int $utilisateurId, string $langue, int $parPag
         $erreurs['par_page'] = 'Choisissez 10, 20 ou 50 lignes par page.';
     }
     if (!$erreurs) {
-        requete('UPDATE utilisateurs SET langue = :l, par_page = :p WHERE id = :id', ['l' => $langue, 'p' => $parPage, 'id' => $utilisateurId]);
+        // une seule ligne par compte : on la cree ou on la met a jour (upsert sqlite)
+        requete(
+            "INSERT INTO preferences_utilisateur (utilisateur_id, langue, par_page)
+             VALUES (:id, :l, :p)
+             ON CONFLICT(utilisateur_id) DO UPDATE
+                SET langue = :l, par_page = :p, modifie_le = datetime('now', 'localtime')",
+            ['id' => $utilisateurId, 'l' => $langue, 'p' => $parPage]
+        );
     }
     return $erreurs;
 }
 
 function enregistrer_notifications(int $utilisateurId, bool $rappel, bool $retard): void
 {
-    requete('UPDATE utilisateurs SET notif_rappel = :r, notif_retard = :t WHERE id = :id', [
-        'r' => (int) $rappel, 't' => (int) $retard, 'id' => $utilisateurId,
-    ]);
+    requete(
+        "INSERT INTO preferences_utilisateur (utilisateur_id, notif_rappel, notif_retard)
+         VALUES (:id, :r, :t)
+         ON CONFLICT(utilisateur_id) DO UPDATE
+            SET notif_rappel = :r, notif_retard = :t, modifie_le = datetime('now', 'localtime')",
+        ['id' => $utilisateurId, 'r' => (int) $rappel, 't' => (int) $retard]
+    );
 }
 
 // changement d'email : il faut le mot de passe actuel, et la nouvelle adresse

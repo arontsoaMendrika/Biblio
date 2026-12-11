@@ -16,10 +16,20 @@ function utilisateur_courant(): ?array
     if (!$id) {
         return null;
     }
+    // LEFT JOIN sur les preferences : un compte sans ligne de preferences marche quand
+    // meme, il prend les valeurs par defaut. Les cles gardent les memes noms qu'avant
+    // (langue, par_page, notif_rappel, notif_retard) pour le reste du code.
     $utilisateur = une_ligne(
-        'SELECT u.*, a.prenom, a.nom
-         FROM utilisateurs u LEFT JOIN adherents a ON a.id = u.adherent_id
-         WHERE u.id = :id',
+        "SELECT u.*, a.prenom, a.nom,
+                COALESCE(p.langue, 'fr') AS langue,
+                COALESCE(p.par_page, 20) AS par_page,
+                COALESCE(p.notif_rappel, 1) AS notif_rappel,
+                COALESCE(p.notif_retard, 1) AS notif_retard,
+                p.utilisateur_id IS NOT NULL AS a_des_preferences
+         FROM utilisateurs u
+         LEFT JOIN adherents a ON a.id = u.adherent_id
+         LEFT JOIN preferences_utilisateur p ON p.utilisateur_id = u.id
+         WHERE u.id = :id",
         ['id' => (int) $id]
     );
     if ($utilisateur === null) {

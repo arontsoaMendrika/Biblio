@@ -58,13 +58,24 @@ CREATE TABLE utilisateurs (
   adherent_id INTEGER REFERENCES adherents(id),
   -- besoin 1 (Mandresy) : le compte doit confirmer son adresse
   email_verifie INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1)),
-  -- besoin 9 (Mandresy) : preferences gardees en base (pas perdues a la deconnexion)
+  -- nouvelle adresse pas encore confirmee (l'ancienne reste active en attendant)
+  email_en_attente TEXT
+);
+
+-- besoin 9 + niveau 3 partie 2 : les preferences sont dans leur propre table.
+-- Avant elles etaient en colonnes sur `utilisateurs` ; on les a sorties parce que
+-- `utilisateurs` doit garder ce qui sert a se connecter et aux droits (email, hash,
+-- role), pas les reglages d'affichage. Une ligne par compte au maximum :
+-- utilisateur_id est la cle primaire. Un compte sans ligne marche quand meme, il prend
+-- les valeurs par defaut (voir utilisateur_courant() dans app/auth.php) : comme ca la
+-- page d'inscription n'a rien a creer.
+CREATE TABLE preferences_utilisateur (
+  utilisateur_id INTEGER PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
   langue TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
   par_page INTEGER NOT NULL DEFAULT 20 CHECK (par_page IN (10, 20, 50)),
   notif_rappel INTEGER NOT NULL DEFAULT 1 CHECK (notif_rappel IN (0, 1)),
   notif_retard INTEGER NOT NULL DEFAULT 1 CHECK (notif_retard IN (0, 1)),
-  -- nouvelle adresse pas encore confirmee (l'ancienne reste active en attendant)
-  email_en_attente TEXT
+  modifie_le TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
 CREATE TABLE emprunts (

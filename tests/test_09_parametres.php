@@ -50,7 +50,10 @@ test('notifications : on peut les couper et c\'est garde', function () {
     $n = new Navigateur();
     $n->connecter('lalaina@univ.example');
     $n->post('/parametres/notifications', ['notif_retard' => '1']); // rappel decoche
-    $ligne = sql("SELECT notif_rappel, notif_retard FROM utilisateurs WHERE email = 'lalaina@univ.example'")[0];
+    // depuis le niveau 3 partie 2 les preferences sont dans leur propre table
+    $ligne = sql("SELECT p.notif_rappel, p.notif_retard
+                  FROM preferences_utilisateur p JOIN utilisateurs u ON u.id = p.utilisateur_id
+                  WHERE u.email = 'lalaina@univ.example'")[0];
     verifier_egal(['notif_rappel' => 0, 'notif_retard' => 1], array_map('intval', $ligne), 'en base');
     verifier(!str_contains($n->get('/parametres')->corps, 'id="notif_rappel" name="notif_rappel" value="1" checked'), 'case decochee a l\'affichage');
 });
@@ -97,4 +100,54 @@ test('la nouvelle adresse n\'est active qu\'apres verification', function () {
     verifier_egal('hery.nouveau@univ.example', sql_valeur('SELECT email FROM utilisateurs WHERE adherent_id = 1'), 'email change');
     verifier(sql_valeur('SELECT email_en_attente FROM utilisateurs WHERE adherent_id = 1') === null, 'plus rien en attente');
     verifier_egal(0, (int) sql_valeur("SELECT COUNT(*) FROM utilisateurs WHERE email = 'hery@univ.example'"), 'ancienne adresse desactivee');
+});
+
+// ---- table des preferences (niveau 3, partie 2, etape 3) ----
+
+test('les preferences sont dans leur propre table, pas sur la table des comptes', function () {
+    $colonnes = array_column(sql("PRAGMA table_info(utilisateurs)"), 'name');
+    foreach (['langue', 'par_page', 'notif_rappel', 'notif_retard'] as $c) {
+        verifier(!in_array($c, $colonnes, true), "« $c » n'est plus une colonne de utilisateurs");
+    }
+    $prefs = array_column(sql("PRAGMA table_info(preferences_utilisateur)"), 'name');
+    foreach (['utilisateur_id', 'langue', 'par_page', 'notif_rappel', 'notif_retard'] as $c) {
+        verifier(in_array($c, $prefs, true), "preferences_utilisateur a « $c »");
+    }
+    // une seule ligne par compte (utilisateur_id est la cle primaire)
+    // pas hery : un test plus haut dans ce fichier lui change son adresse email
+    $n = new Navigateur();
+    $n->connecter('gestion@biblio.example');
+    $n->post('/parametres/preferences', ['langue' => 'en', 'par_page' => '50']);
+    $n->post('/parametres/preferences', ['langue' => 'fr', 'par_page' => '10']);
+    $id = (int) sql_valeur("SELECT id FROM utilisateurs WHERE email = 'gestion@biblio.example'");
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM preferences_utilisateur WHERE utilisateur_id = ?', [$id]), 'une seule ligne apres deux enregistrements');
+    verifier_egal('10', (string) sql_valeur('SELECT par_page FROM preferences_utilisateur WHERE utilisateur_id = ?', [$id]), 'c\'est le dernier choix qui reste');
+});
+
+test('un compte sans ligne de preferences marche avec les valeurs par defaut', function () {
+    $id = (int) sql_valeur("SELECT id FROM utilisateurs WHERE email = 'fanja@univ.example'");
+    sql('DELETE FROM preferences_utilisateur WHERE utilisateur_id = ?', [$id]);
+    $n = new Navigateur();
+    $n->connecter('fanja@univ.example');
+    $page = $n->get('/parametres');
+    verifier_egal(200, $page->code, 'la page s\'ouvre quand meme');
+    verifier(str_contains($page->corps, '<html lang="fr">'), 'langue par defaut fr');
+    verifier_egal('20', trim(executer_app('$_SESSION = ["utilisateur_id" => ' . $id . ']; echo par_page();')), 'par_page par defaut 20');
+    // et le premier enregistrement cree la ligne
+    $n->post('/parametres/preferences', ['langue' => 'en', 'par_page' => '50']);
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM preferences_utilisateur WHERE utilisateur_id = ?', [$id]), 'la ligne est creee a l\'enregistrement');
+});
+
+test('la preference suit le compte et pas le navigateur', function () {
+    $n1 = new Navigateur();
+    $n1->connecter('lalaina@univ.example');
+    $n1->post('/parametres/preferences', ['langue' => 'en', 'par_page' => '50']);
+    // un autre "navigateur" (autres cookies, autre session) sur le meme compte
+    $n2 = new Navigateur();
+    $n2->connecter('lalaina@univ.example');
+    verifier(str_contains($n2->get('/parametres')->corps, '<html lang="en">'), 'la langue est retrouvee ailleurs');
+    verifier($n2->get('/livres')->contient('Settings'), 'le menu est en anglais dans l\'autre navigateur');
+    // et un autre compte sur le meme navigateur garde SES preferences
+    $n2->connecter('gestion@biblio.example');
+    verifier(str_contains($n2->get('/parametres')->corps, '<html lang="fr">'), 'l\'autre compte reste en francais');
 });

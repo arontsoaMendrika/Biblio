@@ -17,11 +17,16 @@ $site = rtrim(config('BIBLIO_URL', 'http://localhost:8000'), '/');
 function prets_a_signaler(string $echeance, string $colonneNotif): array
 {
     return toutes_lignes(
+        // les preferences sont dans preferences_utilisateur depuis le niveau 3 partie 2.
+        // LEFT JOIN + COALESCE(..., 1) : un compte qui n'a jamais ouvert la page
+        // Parametres recoit les notifications (c'est la valeur par defaut).
         "SELECT e.id, e.date_retour_prevue, l.titre, u.email
          FROM emprunts e
          JOIN livres l ON l.id = e.livre_id
          JOIN utilisateurs u ON u.adherent_id = e.adherent_id
-         WHERE e.date_retour_effective IS NULL AND e.date_retour_prevue = :echeance AND u.$colonneNotif = 1",
+         LEFT JOIN preferences_utilisateur p ON p.utilisateur_id = u.id
+         WHERE e.date_retour_effective IS NULL AND e.date_retour_prevue = :echeance
+           AND COALESCE(p.$colonneNotif, 1) = 1",
         ['echeance' => $echeance]
     );
 }
