@@ -497,8 +497,11 @@ ok     le parcours complet n'a laisse la base dans aucun etat bizarre
 
 **Adresse du dernier commit :** <https://github.com/arontsoaMendrika/Biblio/commits/main>
 (liste des commits de `main`, le dernier est en haut). Le commit exact qui termine cette partie 2
-est note juste en dessous, ajoute apres la fusion dans `main` — on ne peut pas ecrire dans un
-commit sa propre empreinte.
+est `12d2dc1788a9452192c0c7f6f8445ce9c8035ae3` :
+<https://github.com/arontsoaMendrika/Biblio/commit/12d2dc1788a9452192c0c7f6f8445ce9c8035ae3>
+
+C'est la fusion de `dev` dans `main` qui apporte les six etapes. Le seul commit apres lui est
+celui qui ecrit cette ligne : un commit ne peut pas contenir sa propre empreinte.
 
 ---
 

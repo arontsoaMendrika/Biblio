@@ -4,6 +4,11 @@ Projet en binome (Mendrika et Mandresy) base sur le cours « Les besoins fondame
 
 Fait avec **PHP 8.4 + FlightPHP 3 + SQLite** (PDO), sans framework front : du HTML rendu cote serveur, un peu de CSS et un fichier js.
 
+**Etat au 11/12/2026 :** niveau 3 partie 2 (confort et robustesse) terminee — corbeille et
+restauration, alertes du tableau de bord, preferences par compte avec traduction, et reprise apres
+une coupure de reseau. 122 tests passent, 0 echec, 7 en attente de pages pas encore ecrites. Ce qui
+reste a faire est liste plus bas, section « Fonctions non terminees ».
+
 ## Ce qu'il faut
 
 - PHP 8.1 ou plus (on a teste seulement avec 8.4) avec les extensions `pdo_sqlite`, `mbstring` et `openssl` (et `curl` pour lancer les tests)

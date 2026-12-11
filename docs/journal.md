@@ -83,6 +83,7 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 11/12/2026 | n3p2 etape 5 | Mandresy | Deux choses ne peuvent pas etre testees en curl, faute de navigateur et donc de JavaScript : la coupure de reseau et la mise en page sur telephone. Elles ont leurs scripts dans `tests/navigateur/`, qui pilotent Chrome par son protocole DevTools, **sans rien a installer** (`WebSocket` et `fetch` sont dans node). `npm install puppeteer-core` ne passait pas, pas de reseau sur la machine |
 | 11/12/2026 | n3p2 etape 6 | Mandresy | Le scenario de demonstration devient un test (`tests/test_16_demo_niveau3.php`) : les 8 etapes **a la suite sur la meme base**, pas une base remise a zero entre chaque, parce que c'est comme ca le jour de la demo et que c'est la qu'on voit si une etape casse la suivante |
 | 11/12/2026 | 6 | Mandresy | Le retour d'un livre marche : plus de route `POST /emprunts/{id}/rendre`, c'est `POST /emprunts/{id}/retour` qui est branchee sur `EmpruntController::retour()`. Le test qui etait « en attente » pour cette raison est devenu un vrai test |
+| 11/12/2026 | n3p2 | Mandresy | Fin de la partie 2 : `feature/jalon-niveau3` fusionnee dans `dev`, puis `dev` dans `main`. Une branche par etape, fusionnee avec `--no-ff`, et un commit par reponse du suivi d'avancement (le code et la reponse ensemble, pas un gros commit « doc » a la fin) |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
