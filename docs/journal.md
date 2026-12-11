@@ -70,6 +70,19 @@ Une ligne par décision ou par réponse aux questions du cours.
 | 08/12/2026 | 6, 2 | Mandresy | Fusion de la branche `feature/emprunts` de Mendrika (liste, detail, nouveau pret, retour : `EmpruntController`, `EmpruntModel`, `Validation::emprunt`). 3 conflits (`app/config/routes.php`, `app/views/emprunts/detail.php`, `app/views/partials/menu.php`) : on prend la version de Mendrika pour les trois, c'est sa partie. Les pages de prets de Mandresy qui faisaient la meme chose sont enlevees (liste, detail, formulaire avec jeton anti double envoi, retour), il reste `/mes-emprunts`. Mandresy a juste ajoute les droits dans `EmpruntController` (`exiger_droit('gerer_prets')`) |
 | 08/12/2026 | 2 | Mandresy | Le detail d'un pret (`/emprunts/{id}`) devient une page du bibliothecaire : la page de Mendrika a des liens vers la liste des prets et la fiche adherent, interdits a un etudiant. Un etudiant suit ses prets dans "Mes emprunts" (seulement les siens) et a un 403 sur n'importe quel `/emprunts/{id}`, donc toujours aucune info sur le pret d'un autre |
 | 08/12/2026 | 6 | a voir avec Mendrika | Le retour d'un livre marche pas dans sa version : la route `POST /emprunts/{id}/rendre` appelle `rendre()` mais la methode du controller s'appelle `retour()` (exception "Invalid callback specified" affichee avec la trace), et le bouton du detail envoie sur `/emprunts/{id}/retour` qui existe pas. Aussi : son formulaire a pas `data-valider` (validation dans le navigateur de Mandresy) ni de jeton anti double envoi cote serveur, seulement le bouton desactive par `app.js` |
+| 11/12/2026 | n3p2 etape 1 | Mandresy | Suppression logique partout : colonne `supprime_le` sur `livres` et `adherents`, `NULL` = visible. Supprimer = mettre a la corbeille. **Pas de cascade** : on ne cache que la ligne, jamais ses prets, sinon les chiffres du tableau de bord bougeraient tout seuls et la restauration devrait retenir quelles lignes la cascade avait cachees. Du coup la regle de refus change : on ne refuse plus un livre deja prete une fois, seulement un livre avec un pret **en cours** |
+| 11/12/2026 | n3p2 etape 1 | Mandresy | Purge de la corbeille **pas automatique** : les elements de plus de 90 jours sont signales (classe `.vieux`), l'administrateur decide. Pas de cron garanti sur la machine de la salle, et une purge automatique devrait refaire les memes controles donc ne supprimerait presque rien. Le vidage definitif refait le controle **dans** la transaction (`BEGIN IMMEDIATE`) : entre l'affichage de la page et le clic, un pret a pu etre cree |
+| 11/12/2026 | n3p2 etape 1 | Mandresy | Le journal pointait vers la fiche d'un element parti a la corbeille → lien mort en 404. `journal_page()` calcule maintenant `cible_visible` et la vue ne met un lien que si la cible existe encore, sinon elle affiche « (dans la corbeille) » |
+| 11/12/2026 | n3p2 etape 2 | Mandresy | Alertes du tableau de bord calculees chacune en **une** requete, total compris (`COUNT(*) OVER ()`), et le filtre de la liste reutilise la meme condition : le nombre de l'alerte ne peut pas se separer de celui de la liste qu'elle ouvre. Seuil de stock bas general a 0 exemplaire + un seuil par ouvrage (`livres.seuil_alerte`) : avec un seuil general a 1 on alertait sur 21 ouvrages sur 25, parce que presque tous n'ont qu'un exemplaire. Pictogramme **et** texte, jamais la couleur seule (WCAG 1.4.1) |
+| 11/12/2026 | n3p2 etape 3 | Mandresy | Les preferences sortent de `utilisateurs` et vont dans `preferences_utilisateur` (une ligne par compte, `utilisateur_id` en cle primaire, ecrite en `INSERT ... ON CONFLICT DO UPDATE`). `utilisateurs` ne garde que ce qui sert a se connecter et aux droits : la requete des preferences ne touche plus la table des comptes, donc on ne peut pas approcher du role en trafiquant le formulaire. Un compte **sans** ligne marche, avec les valeurs par defaut (`LEFT JOIN` + `COALESCE`) |
+| 11/12/2026 | n3p2 etape 3 | Mandresy | Textes traduits : un fichier par langue dans `app/langues/`, **cle = le texte francais**. Un libelle oublie retombe sur du francais lisible au lieu d'afficher un code comme `menu.trash`. `app/langue.php` ne contient plus que le mecanisme |
+| 11/12/2026 | n3p2 etape 4 | Mandresy | Etat du reseau : `navigator.onLine` **et** une route `GET /ping` qui repond 204. MDN previent lui meme que `navigator.onLine` dit seulement si la machine a une connexion : avec un wifi branche mais sans internet il repond « en ligne » |
+| 11/12/2026 | n3p2 etape 4 | Mandresy | Anti doublon : cle tiree au hasard par formulaire (champ cache `_envoi`) + table `envois_formulaire` qui garde la cle et l'adresse de redirection. Verifiee **avant** le jeton csrf : le csrf de Mendrika est a usage unique, donc le verifier d'abord ferait echouer un nouvel essai legitime en 403 « formulaire expire », sans dire a l'utilisateur si son pret est enregistre |
+| 11/12/2026 | n3p2 etape 4 | Mandresy | Bug trouve par le test navigateur : apres un envoi reussi en `fetch`, on faisait `window.location.href = rep.url`, mais `fetch` suit les redirections **lui meme**, donc il avait deja consomme le message flash (`flash_lire()` l'efface) et « Pret enregistre » n'apparaissait jamais. Corrige : on lit le html de la reponse et on l'ecrit dans la page, sans deuxieme requete |
+| 11/12/2026 | n3p2 etape 5 | Mandresy | Les droits sur les 38 routes deviennent un **test** (`tests/test_15_droits_routes.php`) et pas une case cochee : une case se perime au prochain ajout de route. Le dernier test relit les routes dans le code et echoue si une route n'est pas dans la liste (il nous a signale 4 routes oubliees). On verifie aussi qu'un bouton cache n'est pas une protection : adresse tapee a la main → 403 quand meme |
+| 11/12/2026 | n3p2 etape 5 | Mandresy | Deux choses ne peuvent pas etre testees en curl, faute de navigateur et donc de JavaScript : la coupure de reseau et la mise en page sur telephone. Elles ont leurs scripts dans `tests/navigateur/`, qui pilotent Chrome par son protocole DevTools, **sans rien a installer** (`WebSocket` et `fetch` sont dans node). `npm install puppeteer-core` ne passait pas, pas de reseau sur la machine |
+| 11/12/2026 | n3p2 etape 6 | Mandresy | Le scenario de demonstration devient un test (`tests/test_16_demo_niveau3.php`) : les 8 etapes **a la suite sur la meme base**, pas une base remise a zero entre chaque, parce que c'est comme ca le jour de la demo et que c'est la qu'on voit si une etape casse la suivante |
+| 11/12/2026 | 6 | Mandresy | Le retour d'un livre marche : plus de route `POST /emprunts/{id}/rendre`, c'est `POST /emprunts/{id}/retour` qui est branchee sur `EmpruntController::retour()`. Le test qui etait « en attente » pour cette raison est devenu un vrai test |
 <!-- nouvelles lignes au dessus -->
 
 ## Tableau route / role autorise (besoin 2)
@@ -86,14 +99,22 @@ V = visiteur, U = utilisateur (etudiant), G = gestionnaire, A = administrateur. 
 | GET | `/livres`, `/livres/{id}` (Mendrika, a faire) | oui | oui | oui | oui | - |
 | GET | `/mes-emprunts` | non | propre | oui | oui | `exiger_droit('voir_ses_emprunts')` |
 | GET | `/emprunts`, `/emprunts/nouveau`, `/emprunts/{id}` (Mendrika) | non | non | oui | oui | `exiger_droit('gerer_prets')` dans `EmpruntController` |
-| POST | `/emprunts`, `/emprunts/{id}/rendre` (Mendrika) | non | non | oui | oui | `exiger_droit('gerer_prets')` dans `EmpruntController` (le retour marche pas encore, voir le journal) |
+| POST | `/emprunts`, `/emprunts/{id}/retour` (Mendrika) | non | non | oui | oui | `exiger_droit('gerer_prets')` dans `EmpruntController` |
 | GET | `/adherents`, `/adherents/{id}` (Mendrika) | non | non | oui | oui | `exiger_droit('voir_adherents')` dans `AdherentController` |
 | GET/POST | `/adherents/nouveau`, `POST /adherents`, `/adherents/{id}/modifier` (Mendrika) | non | non | oui | oui | `exiger_droit('gerer_adherents')` |
 | GET/POST | `/adherents/{id}/supprimer` (Mendrika) | non | non | non | oui | `exiger_droit('desactiver_adherent')` + bouton cache pour les autres |
-| GET/POST | `/livres/{id}/supprimer` | non | non | non | oui | `exiger_droit('supprimer_livre')` |
+| GET/POST | `/livres/{id}/supprimer` (= mise a la corbeille) | non | non | non | oui | `exiger_droit('supprimer_livre')` |
 | GET | `/tableau-de-bord` | non | non | oui | oui | `exiger_droit('voir_tableau_de_bord')` |
 | GET | `/journal` | non | non | non | oui | `exiger_droit('voir_journal')` |
 | GET/POST | `/parametres`, `/parametres/*` | non | propre | propre | propre | `exiger_connexion()`, on modifie que son propre compte |
+| GET | `/corbeille` | non | non | oui | oui | `exiger_droit('voir_corbeille')` |
+| POST | `/corbeille/{type}/{id}/restaurer` | non | non | oui | oui | `exiger_droit('restaurer')` + csrf |
+| GET/POST | `/corbeille/{type}/{id}/supprimer` (vidage definitif) | non | non | non | oui | `exiger_droit('purger_corbeille')` + bouton cache pour les autres + controle refait dans la transaction |
+| GET | `/ping` | oui | oui | oui | oui | - (repond 204, sert a savoir si le serveur repond) |
+
+Les 38 routes sont listees avec leur role minimum dans `tests/test_15_droits_routes.php`, et le
+dernier test du fichier echoue si une route du code n'y est pas : ce tableau ne peut plus se
+perimer en silence.
 
 ## Tableau action / retour affiche (besoin 10)
 
@@ -122,6 +143,13 @@ Pour chaque action : ce que l'utilisateur voit si ca marche, et si ca marche pas
 | Envoyer un formulaire (tous) | Bouton desactive + "Envoi en cours..." | Formulaire CSRF perime : page "Formulaire expire" (403) |
 | Cliquer quand le serveur est coupe | - | Indicateur de chargement puis "Le serveur ne repond pas" + Reessayer / Annuler, la page reste utilisable |
 | Perdre le reseau | - | Bandeau "Vous etes hors ligne" en haut, il part quand le reseau revient |
+| Mettre un livre ou un adherent a la corbeille | Liste + "... a ete mis a la corbeille." + ligne dans le journal | Pret en cours : la page de confirmation le dit, et si on force : "Suppression refusee : ..." |
+| Restaurer depuis la corbeille | Corbeille + "... a ete restaure." + ligne dans le journal | Deja restaure entre temps : "Cet element n'est plus dans la corbeille." |
+| Vider definitivement (admin) | Corbeille + "... a ete supprime definitivement." + ligne dans le journal | Lignes liees : "Vidage impossible : ..." ecrit dans la page, et le bouton n'est pas la pour un gestionnaire (403 si l'adresse est tapee) |
+| Voir le tableau de bord avec des alertes | Bandeau avec un pictogramme **et** le texte "Alerte : N ...", la regle en clair, et un lien vers la liste filtree | Aucune alerte : pas de bandeau du tout |
+| Changer sa langue | "Preferences enregistrees." + la page dans la nouvelle langue, gardee a la reconnexion | Langue pas connue : erreur sous le champ (422) |
+| Envoyer un formulaire avec le reseau coupe | - | La page ne bouge pas (la saisie reste), bandeau "Envoi impossible : ..." + bouton Reessayer |
+| Reessayer un envoi qui etait deja arrive | Le resultat du premier envoi, avec "C'etait deja enregistre : votre premier envoi est bien arrive, malgre la coupure. Rien n'a ete fait en double." | - |
 | Adresse qui existe pas (Mendrika) | - | Page 404 "Page introuvable" de Mendrika (code 200 pour l'instant, voir le journal) |
 
 A rajouter par Mendrika quand ce sera fait : inscription, ajout/modif d'ouvrage, archivage, infos perso et mot de passe, page 500.

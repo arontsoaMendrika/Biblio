@@ -41,7 +41,7 @@
 | 3 | Préférences de l'utilisateur | Terminé | 11/12/2026 |
 | 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
 | 5 | Contrôle qualité final | Terminé | 11/12/2026 |
-| 6 | Jalon final du niveau 3 et démonstration | En cours | … |
+| 6 | Jalon final du niveau 3 et démonstration | Terminé | 11/12/2026 |
 
 ---
 
@@ -415,23 +415,90 @@ voulait resoudre.
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Note de recherche complète, sources incluses
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Note de recherche complète, sources incluses
+
+**Precisions sur ces quatre cases :**
+
+- **Historique.** Une branche par fonctionnalite, fusionnee dans `dev` avec `--no-ff`, donc on
+  voit ou commence et ou finit chaque etape : `feature/corbeille-restauration`,
+  `feature/alertes-tableau-de-bord`, `feature/preferences-utilisateur`,
+  `feature/hors-ligne-reessai`, `feature/qualite-finale`, `feature/jalon-niveau3`. Un commit par
+  reponse du suivi d'avancement, avec le code et la reponse ensemble (pas un gros commit « doc »
+  a la fin).
+  **Ce qui reste a decider, et qu'on n'a pas voulu trancher tout seuls :** il y a trois paires de
+  fichiers presque identiques dans le depot (`test-adherents (1).sh` et `docs/test-adherents.sh`,
+  `Avancement_binome_niveau3_partie1 (1).md` et `docs/Avancement_binome_niveau3_partie1.md`,
+  `Flightphp-Avancement-20260712.md` et `docs/Flightphp-Avancement-20261208.md`). Les contenus
+  sont differents, donc ce n'est pas un simple doublon a supprimer : il faut choisir la version a
+  rendre. A faire a deux avant de rendre.
+- **`README`.** Installation, lancement, comptes de demonstration, configuration, tests,
+  arborescence, documentation : a jour, avec en plus la nouvelle section « Fonctions non
+  terminees » et le renvoi vers `tests/navigateur/LISEZ-MOI.md`.
+- **`schema.sql` et `seed.sql`.** A jour : trois nouvelles tables de cette partie
+  (`preferences_utilisateur`, `envois_formulaire`) et trois nouvelles colonnes
+  (`livres.supprime_le`, `livres.seuil_alerte`, `adherents.supprime_le`), chacune commentee dans
+  le schema avec la raison. Le seed remplit la corbeille et les seuils d'alerte pour que la demo
+  ne soit pas vide. Verifie en recreant la base de zero (etape 5, point 3).
+- **Note de recherche.** `docs/choix-techniques.md` : les choix du niveau 1-2 y etaient deja, on a
+  ajoute la section « Choix du niveau 3, partie 2 » (11 lignes : suppression logique, cascade,
+  purge, seuil, calcul des alertes, preferences, traductions, etat du reseau, envoi qui resiste a
+  la coupure, anti doublon) et une section **Sources** avec 23 liens, surtout de la documentation
+  officielle (manuel PHP, sqlite.org, MDN, RFC 9110, WCAG 2.1, protocole DevTools, docs
+  FlightPHP). Trois de ces sources ont vraiment change ce qu'on a ecrit : MDN qui previent que
+  `navigator.onLine` ne dit pas si un serveur repond (d'ou la route `/ping`), MDN sur `fetch` qui
+  suit les redirections tout seul (d'ou le bug du message flash qui disparaissait), et le critere
+  WCAG 1.4.1 « Use of Color » (d'ou le pictogramme **et** le texte sur les alertes).
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
-- [ ] Changer le statut d'une commande et consulter son historique
-- [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
-- [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
-- [ ] Simuler une perte de connexion pendant un envoi de formulaire
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
+- [x] Vérifier une adresse e-mail à l'inscription *(voir la reserve ci-dessous)*
+- [x] Changer le statut d'une commande et consulter son historique
+- [x] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
+- [x] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
+- [x] Simuler une perte de connexion pendant un envoi de formulaire
 
-**Adresse du dernier commit : …**
+**Comment on l'a verifie :** on a fait du scenario un test, `tests/test_16_demo_niveau3.php`.
+Les autres fichiers de tests testent chaque fonction isolement, avec une base remise a zero a
+chaque fichier ; ici les 8 etapes se jouent **a la suite, sur la meme base**, parce que c'est
+comme ca le jour de la demo et que c'est la qu'on decouvre qu'une etape casse la suivante. Un
+dixieme test, a la fin, verifie que le parcours complet n'a laisse aucun pret orphelin, aucune
+transition orpheline, aucun adherent dont `actif` et `supprime_le` se contredisent, et que
+`PRAGMA integrity_check` repond toujours `ok`. Les 10 passent :
+
+```
+ok     demo 1/8 : demander la reinitialisation d'un mot de passe et suivre le lien recu
+ok     demo 2/8 : verifier une adresse email
+ok     demo 3/8 : changer le statut d'un pret et consulter son historique
+ok     demo 4/8 : supprimer un element, le retrouver dans la corbeille, puis le restaurer
+ok     demo 5/8 : montrer une alerte de stock bas et suivre son lien vers la liste filtree
+ok     demo 6/8 : changer la langue et verifier qu'elle est gardee apres reconnexion
+ok     demo 7/8 : consulter le journal en administrateur et y retrouver les actions precedentes
+ok     demo 8/8 : perte de connexion pendant un envoi (partie serveur : aucun doublon)
+ok     le parcours complet n'a laisse la base dans aucun etat bizarre
+```
+
+**Deux reserves, qu'on dira a l'oral :**
+
+1. **Etape 2, « a l'inscription ».** Il n'y a pas de page d'inscription dans le projet : les
+   comptes viennent de `database/seed.sql`. On montre donc la verification sur le compte
+   `fanja@univ.example`, qui a `email_verifie = 0` dans le seed : a la connexion, avec le bon mot
+   de passe, un nouveau lien de verification part, on l'ouvre et l'adresse passe a verifiee. Le
+   mecanisme est bien la, c'est le point de depart qui n'est pas une inscription.
+2. **Etape 8.** La partie serveur (aucun doublon quand on reessaie) est dans ce fichier de tests.
+   La coupure de reseau elle meme demande un navigateur : `tests/navigateur/hors-ligne.mjs`,
+   11 verifications, toutes vertes (detail a l'etape 4). Le jour de la demo on le fera a la main,
+   avec les outils du navigateur en mode « Hors ligne ».
+
+**Adresse du dernier commit :** <https://github.com/arontsoaMendrika/Biblio/commits/main>
+(liste des commits de `main`, le dernier est en haut). Le commit exact qui termine cette partie 2
+est note juste en dessous, ajoute apres la fusion dans `main` — on ne peut pas ecrire dans un
+commit sa propre empreinte.
 
 ---
 
@@ -441,15 +508,75 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Claude Code | Corbeille et restauration par petites etapes : colonne `supprime_le`, ecran `/corbeille`, restauration, vidage definitif reserve a l'admin | `php tests/run.php` a chaque etape ; 10 tests ecrits dans `tests/test_12_corbeille.php` ; essais a la main sur la corbeille (restaurer, vider, vidage refuse) | On a change la regle de refus : la version proposee refusait de supprimer un livre qui avait deja ete prete une fois (regle de la suppression definitive). Avec une corbeille ca n'a plus de sens : on ne refuse plus que les prets **en cours**. Les tests de `test_07` ont ete reecrits pour la nouvelle regle |
+| 1 | Claude Code | Expliquer les deux facons de gerer les donnees liees (cascade ou pas) pour choisir | On a redige la regle et les garde-fous nous memes, puis verifie dans le code que la restauration ne touche vraiment qu'une colonne | Choix du binome : **pas de cascade**. Les raisons ecrites a l'etape 1 sont les notres (chiffres du tableau de bord qui bougeraient tout seuls, colonne en plus a gerer) |
+| 2 | Claude Code | Alertes stock bas et retards, calculees cote base, avec un lien vers la liste filtree | Les nombres de l'alerte compares a la main avec ceux des listes, puis un test qui les compare automatiquement (`test_13_alertes.php`) | Le seuil general propose etait 1 : on alertait sur 21 ouvrages sur 25. On l'a passe a 0 et ajoute un seuil par ouvrage (`livres.seuil_alerte`). La decision vient de nous, le constat vient du chiffre affiche |
+| 3 | Claude Code | Sortir les preferences de la table `utilisateurs` dans leur propre table | `php tests/run.php parametres` ; 3 tests ajoutes (une seule ligne par compte, compte sans ligne, la preference suit le compte et pas le navigateur) ; base recreee de zero | On a ajoute le `LEFT JOIN` + `COALESCE` pour qu'un compte **sans** ligne de preferences marche quand meme : la premiere version creait une ligne a l'inscription, ce qui obligeait a toucher la page d'inscription (qui n'existe pas encore) |
+| 3 | Claude Code | Organiser les textes traduits | Verifie qu'un texte non traduit retombe bien sur le francais (test ecrit pour ca) | Choix du binome : cle = le texte francais et pas un code `menu.trash`, pour qu'un oubli affiche du francais lisible et pas un code |
+| 4 | Claude Code | Perte de connexion : message, saisie gardee, bouton reessayer, et surtout pas de doublon | Test navigateur ecrit pour l'occasion (`tests/navigateur/hors-ligne.mjs`) qui coupe vraiment le reseau, + 8 tests serveur (`test_14_hors_ligne.php`) | C'est le test navigateur qui a trouve un vrai bug (le message flash qui disparaissait, voir plus bas). On a aussi impose que le controle anti doublon passe **avant** le CSRF, apres avoir compris que le jeton de Mendrika est a usage unique |
+| 5 | Claude Code | Verifier les droits sur chaque route | Le test tourne et echoue si une route manque dans la liste | On a demande que ce soit un **test** et pas une case a cocher, parce qu'une case se perime au prochain ajout de route. Le test nous a signale 4 routes oubliees de notre liste |
+| 5 | Claude Code | Verifier la mise en page sur telephone | 24 ecrans mesures en 390 x 844 et 1280 x 900 | Le script donnait 6 faux positifs : il comptait comme debordement les tableaux qui defilent horizontalement expres sur telephone. Corrige en ignorant ce qui est dans une zone `overflow-x: auto` |
+| 6 | Claude Code | Jouer le scenario de demonstration en entier | Les 10 tests de `test_16_demo_niveau3.php` passent | On a demande que les 8 etapes se jouent **a la suite sur la meme base** et pas chacune sur une base neuve, pour reproduire les conditions de la demo |
+| 6 | Claude Code | Completer la note de recherche avec des sources | Les liens sont de la documentation officielle (php.net, sqlite.org, MDN, RFC, W3C) ; **a relire une derniere fois avant de rendre** | On a garde surtout de la documentation officielle plutot que des reponses de forum, et on n'a cite que les pages qui ont vraiment servi |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+**Le cas le plus net : le seuil de stock bas a 1.** A l'etape 2, le code propose comparait les
+exemplaires disponibles a un seuil general de **1**, ce qui parait logique (« il reste moins d'un
+exemplaire »). Le code etait juste, la requete marchait, les tests passaient. Sauf qu'en ouvrant la
+page on lisait « Alerte : 21 ouvrage(s) en stock bas » sur un catalogue de 25 ouvrages, et dans la
+liste il y avait des ouvrages **disponibles**. La raison : presque tous nos ouvrages n'ont qu'un
+seul exemplaire, donc `1 - 0 = 1 <= 1` est vrai pour un livre tranquillement pose sur l'etagere.
+L'erreur n'etait pas dans le code, elle etait dans la regle : le seuil avait ete choisi sans
+regarder a quoi ressemblent nos donnees. **Comment on l'a repere :** en regardant le chiffre
+affiche, pas le code. Un test qui verifie « le nombre de l'alerte = le nombre de la liste » passait
+tres bien avec 21, parce que les deux etaient faux de la meme facon. On a corrige en passant le
+seuil general a 0 et en ajoutant un seuil par ouvrage pour les livres de cours.
+
+**Un deuxieme cas, plus discret.** Toujours a l'etape 2, la premiere version de la requete faisait
+un `JOIN` avec les prets en cours au lieu d'un `LEFT JOIN`. Resultat : `Terre des hommes`
+(0 exemplaire, jamais prete) n'apparaissait **pas** dans l'alerte, alors que c'est exactement le cas
+le plus grave. Un `JOIN` ne garde que les livres qui ont au moins un pret en cours. Repere en
+cherchant a la main, dans la liste affichee, un ouvrage dont on savait qu'il devait y etre.
+
+**La lecon qu'on en tire :** l'IA se trompe rarement sur la syntaxe et souvent sur la **regle
+metier**, parce qu'elle ne connait pas nos donnees. Le seul controle qui marche, c'est d'ouvrir la
+page et de verifier un chiffre qu'on sait calculer de tete.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+**Un POST n'est pas idempotent, et c'est a nous de rattraper ca.**
+
+Au depart, pour l'etape 4, on croyait avoir deja regle le probleme : le jeton CSRF est a usage
+unique, donc si l'utilisateur envoie deux fois le meme formulaire, le deuxieme est refuse, donc pas
+de doublon. Techniquement c'est vrai. Mais ca ne resout pas le probleme de l'utilisateur.
+
+Voila ce qu'on a compris. Quand le reseau coupe pendant un envoi, il y a **deux situations
+differentes** que l'utilisateur ne peut pas distinguer :
+
+1. la demande n'est jamais arrivee au serveur → rien n'est enregistre, il faut reessayer ;
+2. la demande est arrivee, le serveur a tout fait, c'est **la reponse** qui s'est perdue en route →
+   tout est enregistre, il ne faut surtout pas reessayer.
+
+Dans les deux cas il voit la meme chose : rien. Il n'a aucun moyen de savoir. Donc il reessaie, et
+dans le cas 2 il cree un doublon.
+
+Un GET, on peut le refaire autant de fois qu'on veut : il ne change rien. C'est ce qu'on appelle
+etre **idempotent**. Un POST, non : chaque POST ajoute une ligne. Et ca, aucune protection
+generale du serveur ne peut le deviner — le serveur ne sait pas si deux POST identiques sont
+« la meme demande envoyee deux fois » ou « deux vraies demandes qui se ressemblent » (deux prets
+du meme livre au meme adherent le meme jour, ca peut exister). **C'est l'application qui doit
+le dire.**
+
+Notre facon de le dire : la page met dans le formulaire une cle tiree au hasard. Cette cle, c'est
+le nom de **cet envoi la**. Le serveur garde les cles qu'il a deja traitees avec l'adresse ou il
+avait renvoye l'utilisateur. Si la meme cle revient, il n'y a pas a reflechir : c'est le meme envoi,
+on ne refait rien, on renvoie au meme endroit. Du coup reessayer devient sans danger, meme a
+l'aveugle — et c'est ca qu'on voulait : pouvoir dire a l'utilisateur « reessayez » sans mentir.
+
+Et c'est aussi pour ca qu'on verifie la cle **avant** le CSRF : avec le CSRF d'abord, un nouvel
+essai legitime finirait en « formulaire expire ». Pas de doublon, d'accord, mais l'utilisateur
+repart sans savoir si son pret est enregistre. Le doublon est evite, le probleme reste.
 
 ---
 
@@ -459,6 +586,9 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 11/12/2026 | 2 h | Etape 6 : le scenario de demonstration joue en entier dans un test (`tests/test_16_demo_niveau3.php`, les 8 etapes a la suite sur la meme base), note de recherche completee (choix de la partie 2 + 23 sources), `docs/journal.md` et `docs/plan-du-site.md` mis a jour, et le test du retour d'un pret qui etait « en attente » transforme en vrai test. | Rien pour la partie 2. Pour Mendrika : les trois requetes d'agregation du tableau de bord, l'ajout/modif d'un ouvrage, la page 404 qui doit repondre 404 | Il reste trois paires de fichiers presque identiques a la racine et dans `docs/` (suivis d'avancement, scripts de test) : les contenus sont differents, donc il faut choisir a deux la version a rendre |
+| 11/12/2026 | 2 h 15 | Etape 5 : les droits sur les 38 routes transformes en test (`test_15_droits_routes.php`), les 12 ecrans mesures sur telephone et sur ordinateur (`tests/navigateur/ecrans.mjs`), recherche de secrets dans les fichiers suivis par git, base recreee de zero avec `integrity_check`, et la section « Fonctions non terminees » du `README`. | Etape 6 : le jalon et la demonstration | Le script des ecrans donnait 6 faux positifs : il comptait comme debordement les tableaux qui defilent horizontalement expres sur telephone. Et sa premiere version testait `/journal` en etant restee connectee avec le role d'un essai precedent (donc « Acces refuse » au lieu de la page) |
+| 11/12/2026 | 2 h 45 | Etape 4 : perte de connexion. Bandeau d'etat du reseau (`navigator.onLine` + route `/ping`), les formulaires marques partent en `fetch` donc la saisie reste si ca echoue, message + bouton Reessayer, et la cle `_envoi` + table `envois_formulaire` pour qu'un nouvel essai ne cree pas de doublon. 8 tests serveur + un test qui coupe vraiment le reseau dans Chrome. | Etape 5 : controle qualite final | `npm install puppeteer-core` ne passait pas (pas de reseau) : on a ecrit le client du protocole DevTools a la main en node, sans dependance. Et le test navigateur a trouve un vrai bug : le message « Pret enregistre » disparaissait, parce que `fetch` suit les redirections lui meme et avait deja consomme le message flash |
 | 11/12/2026 | 2 h 30 | Etapes 2 et 3 : les deux alertes du tableau de bord (stock bas avec seuil par ouvrage, prets en retard) avec leur lien vers la liste filtree, puis les preferences sorties dans la table `preferences_utilisateur` et les libelles principaux traduits en anglais (`app/langues/en.php`). | Etape 4 : la perte de connexion (message, saisie gardee, bouton reessayer, pas de doublon) | Le seuil de stock bas a 1 alertait sur 21 ouvrages sur 25 : on l'a passe a 0 et on a mis un seuil par ouvrage pour les livres de cours |
 | 11/12/2026 | 3 h | Etape 1 finie : colonne `supprime_le` sur `livres` et `adherents`, ecran `/corbeille` a deux onglets, restauration (gestionnaire) et vidage definitif (admin seul), les deux dans le journal. La suppression d'un livre et celle d'un adherent passent maintenant par la corbeille. 10 tests ajoutes dans `tests/test_12_corbeille.php`. | Etape 2 : les alertes du tableau de bord (seuil de stock bas, prets en retard, liens vers les listes filtrees) | Deux regressions trouvees par les tests et corrigees : le journal pointait vers la fiche d'un adherent parti a la corbeille (lien mort 404), et filtrer `actif = 1` dans `trouverAdherentParCarte` changeait le message « carte desactivee » en « carte inconnue » |
 
@@ -468,19 +598,125 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU004081, `arontsoaMendrika`) | Le socle du projet, utilise par tout le reste : le squelette Flight (`app/config/bootstrap.php`, `services.php`, `routes.php`), la session, les entetes de securite (CSP avec nonce), le composant des messages, la page 404, et le code en controllers / models des adherents et des prets (`AdherentController`, `EmpruntController`, `EmpruntModel`, `Validation`). Pour cette partie 2, c'est sur son code que la corbeille des adherents, l'anti doublon des deux formulaires et le retour d'un pret ont ete branches. **Reste de son cote :** les trois requetes d'agregation du tableau de bord, l'ajout et la modification d'un ouvrage, le code 404 de sa page introuvable |
+| Membre 2 (ETU004342, `mandresyally`) | Les six etapes de cette partie 2 : corbeille et restauration (`app/corbeille.php`, `app/routes/corbeille.php`, les vues, `supprime_le` sur les deux tables), alertes du tableau de bord (`alertes_stock_bas()`, `alertes_retards()`, `livres.seuil_alerte`, le bandeau et les liens vers les listes filtrees), preferences dans leur propre table (`preferences_utilisateur`) et traductions (`app/langues/`), perte de connexion (`/ping`, `app/envois.php`, le JavaScript de `public/js/app.js`, la table `envois_formulaire`). Plus les droits (`app/autorisation.php`), le journal des actions, et tous les tests : les 16 fichiers de `tests/` et les deux scripts de `tests/navigateur/` |
+
+**Comment on s'est partage le travail, concretement :** le projet est parti de deux facons de
+coder differentes (controllers / models d'un cote, fonctions par sujet de l'autre). Plutot que de
+tout reecrire a une semaine du rendu, on a garde le demarrage de Mendrika comme point d'entree,
+qui charge le code de Mandresy. Pour cette partie 2, la regle qu'on s'est donnee : **on ne reecrit
+pas le code de l'autre, on s'y branche.** Par exemple la suppression d'un adherent reste dans
+`AdherentController::supprimer()`, on y a juste remplace la mise a `actif = 0` par un appel a
+`mettre_a_la_corbeille()`. Ca a bien marche, sauf une fois : en ajoutant `AND actif = 1` dans
+`trouverAdherentParCarte()` de Mendrika, on a change son message « carte desactivee » en « carte
+inconnue ». Les tests l'ont vu, on a annule la modification. C'est exactement le genre d'erreur
+que la regle devait eviter.
 
 ---
 
 ## Bilan final du projet
 
-**Points réussis :** …
+**Points réussis :**
 
-**Difficultés principales du projet :** …
+- **Les tests.** On est passe de 76 tests avec 2 echecs au debut de cette partie a **122 tests,
+  0 echec**, plus deux scripts qui pilotent un vrai navigateur. Et surtout on a appris a s'en
+  servir autrement que comme une case a cocher : trois fois dans cette partie, un test a trouve un
+  bug qu'on n'aurait pas vu (le lien mort du journal, le message « carte desactivee » casse par
+  une de nos modifications, le message flash qui disparaissait apres un envoi en `fetch`).
+- **La corbeille.** C'est la fonction dont on est le plus content, parce que le plus dur n'etait
+  pas le code mais la regle : qu'est ce qui est cache, qu'est ce qui reste, et qu'est ce qu'on fait
+  des donnees liees. On a ecrit la regle avant le code, et du coup la restauration tient en une
+  mise a `NULL`.
+- **Les alertes qui ne peuvent pas mentir.** Le nombre affiche dans l'alerte et le nombre de la
+  liste qu'elle ouvre viennent de la **meme** condition SQL. On ne peut pas changer l'un sans
+  l'autre, donc ils ne peuvent pas se contredire. C'est le genre de chose qu'on aurait fait en deux
+  requetes differentes au niveau 1.
+- **Le site marche sans JavaScript.** Tout ce qu'on a ajoute (recherche en direct, validation,
+  indicateur de chargement, reprise apres coupure) est en plus, jamais a la place.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Difficultés principales du projet :**
 
-**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
+- **Fusionner deux facons de coder.** C'est de loin ce qui a pris le plus de temps, et ce qui en
+  prend encore. On avait commence chacun de son cote (controllers / models d'un cote, fonctions par
+  sujet de l'autre) et on s'est retrouve avec deux feuilles de style, deux facons de rendre une page
+  et deux noms pour le meme jeton CSRF. Ca marche, mais on a appris la lecon a l'envers : il aurait
+  fallu se mettre d'accord sur la structure **avant** d'ecrire du code, pas apres.
+- **Savoir si une chose est vraiment faite.** Au debut on cochait une case des que la page
+  s'affichait. On a decouvert plusieurs fois que le code etait juste mais la **regle** fausse : le
+  seuil de stock bas a 1 qui alertait sur 21 ouvrages sur 25, le `JOIN` au lieu du `LEFT JOIN` qui
+  cachait le cas le plus grave. Le code ne proteste pas quand la regle est mauvaise.
+- **Tester ce qui a besoin d'un navigateur.** Nos tests parlent au serveur en curl, donc sans
+  JavaScript : impossible de tester une coupure de reseau ou une mise en page sur telephone. Il a
+  fallu apprendre a piloter Chrome par son protocole, sans pouvoir installer de librairie.
+- **Les deux membres n'avancent pas a la meme vitesse.** Plusieurs pages attendaient le code de
+  l'autre. On s'en est sorti avec des tests marques « en attente » qui disent **pourquoi** ils
+  attendent, au lieu de les commenter ou de les faire passer pour reussis. Il en reste 7.
 
-**Points à reprendre avec l'enseignant :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :**
+
+- **Une route, c'est un contrat, et le role est dedans.** Une page n'est pas protegee parce que le
+  bouton est cache : elle est protegee parce que la route verifie le role, en relisant le role
+  **en base** et pas dans la session. On l'a transforme en test pour les 38 routes. On a aussi
+  compris la difference entre les deux reponses : un visiteur est **renvoye vers la connexion**
+  (303), un compte connecte dont le role est trop bas recoit un **403**. Le renvoyer a la connexion
+  ne servirait a rien, il est deja connecte.
+- **Un GET ne doit jamais changer la base, et un POST n'est pas rejouable.** Un GET, on peut le
+  refaire autant de fois qu'on veut (c'est idempotent) ; chaque POST, lui, ajoute une ligne. Donc
+  apres un POST on repond 303 pour qu'un rafraichissement ne renvoie pas le formulaire, et si on
+  veut qu'un nouvel essai soit sans danger (reseau coupe), c'est **a l'application** de le dire,
+  avec une cle d'envoi. Le serveur ne peut pas le deviner tout seul.
+- **Les donnees qui arrivent du navigateur ne sont pas des donnees, ce sont des propositions.** Un
+  champ `<select>` ne limite rien : on peut envoyer ce qu'on veut a la place. On valide donc en
+  liste blanche cote serveur, et on separe ce qui est modifiable (les preferences) de ce qui ne
+  l'est pas (le role) — c'est aussi pour ca que les preferences sont parties dans leur propre
+  table.
+- **Faire travailler la base plutot que PHP.** Compter, filtrer, paginer, meme le total d'une page
+  (`COUNT(*) OVER ()`, calcule avant le `LIMIT`) : tout se fait en SQL. Le `LEFT JOIN` contre le
+  `JOIN` nous a appris la difference dans les faits, pas en theorie : avec un `JOIN`, un livre qui
+  n'a jamais ete prete disparait de la liste, et c'etait justement le cas le plus grave.
+- **Une transaction, c'est pour le temps qui passe entre deux clics.** Le vidage definitif refait
+  le controle **dans** la transaction, parce qu'entre l'affichage de la page et le clic, quelqu'un a
+  pu creer un pret.
+
+**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :**
+
+Au niveau 1, on demandait du code et on regardait si la page s'affichait. Si elle s'affichait,
+c'etait bon. On ne savait pas quoi verifier d'autre.
+
+Au niveau 2, on a commence a demander des explications en plus du code, parce qu'on s'etait fait
+avoir en presentant une fonction qu'on ne savait pas defendre a l'oral.
+
+Au niveau 3, trois choses ont change, et c'est surtout la troisieme qui compte :
+
+1. **On decide la regle nous memes, et on demande le code apres.** Les choix de cette partie (pas
+   de cascade, pas de purge automatique, cle = le texte francais, anti doublon avant le CSRF) sont
+   nos choix, avec nos raisons. L'IA aide a les ecrire et a les coder, elle ne les prend pas.
+2. **On demande un test, pas une verification.** Une reponse qui dit « c'est verifie » ne vaut
+   rien : ca vaut le jour ou on le lit. Un test, ca revaut quelque chose au prochain `php
+   tests/run.php` — c'est pour ca que les droits sur les 38 routes sont devenus un test qui echoue
+   si une route manque, et pas une case cochee.
+3. **On a compris ou l'IA se trompe.** Presque jamais sur la syntaxe, souvent sur la **regle
+   metier**, parce qu'elle ne connait pas nos donnees. Le seuil a 1 etait du code juste avec une
+   regle fausse, et tous les tests passaient. Le seul controle qui attrape ca, c'est d'ouvrir la
+   page et de regarder un chiffre qu'on sait calculer de tete. On a pris l'habitude de faire ca
+   **avant** de cocher.
+
+**Points à reprendre avec l'enseignant :**
+
+1. **Les deux socles qui cohabitent.** Deux facons de rendre une page, deux feuilles de style, deux
+   noms pour le meme jeton CSRF. Est ce qu'on fusionne maintenant, en sachant que ca veut dire
+   retoucher du code teste qui marche, ou est ce qu'on assume ca comme une dette ecrite dans le
+   `README` ? C'est notre vraie question.
+2. **La page 404 qui repond 200.** On sait pourquoi et comment la corriger (`Flight::halt()`), mais
+   c'est dans le code de l'autre membre et on n'a pas voulu y toucher juste avant le rendu. Est ce
+   qu'on avait raison de ne pas y toucher ?
+3. **La purge automatique de la corbeille.** On ne l'a pas faite, expres, avec nos raisons (pas de
+   cron garanti, et une purge automatique qui refait les memes controles ne supprimerait presque
+   rien). On aimerait savoir si ce raisonnement tient, ou si c'est une facon elegante de ne pas
+   faire le travail.
+4. **Les 7 tests « en attente ».** Ils ne sont ni reussis ni en echec, et ils affichent pourquoi ils
+   attendent. Est ce que c'est la bonne facon de montrer qu'un travail de binome est en cours, ou
+   est ce qu'il vaudrait mieux les compter comme des echecs tant que les pages ne sont pas la ?
+5. **Les tests navigateur.** Ils ne tournent pas avec `php tests/run.php` (il faut lancer Chrome et
+   le serveur a la main). Comment on fait, normalement, pour que ce genre de test ne soit pas
+   oublie ?

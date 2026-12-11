@@ -112,7 +112,6 @@ cochees trop vite.
 | Ajout et modification d'un livre | **a faire** | Il n'y a aucun ecran pour creer ou modifier un ouvrage : on les ajoute dans `database/seed.sql`. Consequence directe : le seuil d'alerte de stock bas (`livres.seuil_alerte`) se change seulement en SQL. |
 | Tri du catalogue | **a faire** | La recherche et les filtres marchent, mais on ne peut pas trier par titre, par annee ou par disponibilite. Le tri est fixe (titre croissant). |
 | Chiffres et graphiques du tableau de bord | **partiel** | La page, la periode, les alertes et les raccourcis marchent. Les trois requetes d'agregation (`indicateurs()`, `evolution()`, `prets_par_categorie()`) ne sont pas ecrites : a la place la page affiche un encadre qui dit ce qui manque. Le reste de la page fonctionne. |
-| Retour d'un pret | **partiel** | Le bouton du detail d'un pret envoie sur `POST /emprunts/@id/retour` et ca marche. Une vieille route `POST /emprunts/@id/rendre` appelle une methode `rendre()` qui n'existe pas : a supprimer. |
 | Page 404 | **partiel** | Elle s'affiche bien, mais avec le code 200 au lieu de 404 (`BaseController::introuvable()` affiche la page sans arreter la reponse). |
 | Limite des demandes de mot de passe oublie | **a faire** | La limite de tentatives existe sur la connexion (5 echecs par email + ip en 15 min), pas sur la demande de reinitialisation. |
 | Filtres du journal | **a faire** | `/journal` est bien reserve a l'administrateur et pagine, mais sans filtre par action, par utilisateur ni par date. |
