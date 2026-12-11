@@ -106,3 +106,24 @@ SELECT id, CASE WHEN date_retour_prevue < date_retour_effective THEN 'retard' EL
        'rendu', 2, date_retour_effective || ' 09:00:00'
 FROM emprunts
 WHERE date_retour_effective IS NOT NULL;
+
+-- ===== niveau 3, partie 2 : corbeille =====
+-- On met deja deux elements dedans, sinon l'ecran est vide a la demo.
+-- L'adherent C0015 etait deja desactive dans le jeu de depart : on lui pose la date
+-- de mise a la corbeille (actif = 0 et supprime_le vont toujours ensemble).
+UPDATE adherents SET supprime_le = '2026-12-02 09:15:00' WHERE numero_carte = 'C0015';
+
+-- un livre saisi deux fois par erreur, mis a la corbeille. Il n'a jamais ete prete,
+-- donc c'est le seul cas ou l'admin peut le vider pour de bon.
+INSERT INTO livres (titre, annee, isbn, exemplaires, auteur_id, categorie_id, ajoute_le, supprime_le) VALUES
+  ('Caligula (saisie en double)', 1944, '9782000000026', 1, 3, 5, '2025-09-01', '2026-12-02 09:20:00');
+
+-- les deux mises a la corbeille sont dans le journal, comme n'importe quelle action sensible
+INSERT INTO journal_actions (utilisateur_id, utilisateur_email, action, cible_type, cible_id, libelle, details, fait_le)
+SELECT 1, 'admin@biblio.example', 'mise_corbeille', 'adherent', id,
+       prenom || ' ' || nom || ' (' || numero_carte || ')', 'carte rendue, compte ferme', '2026-12-02 09:15:00'
+FROM adherents WHERE numero_carte = 'C0015';
+
+INSERT INTO journal_actions (utilisateur_id, utilisateur_email, action, cible_type, cible_id, libelle, details, fait_le)
+SELECT 1, 'admin@biblio.example', 'mise_corbeille', 'livre', id, titre, 'doublon de la fiche 25', '2026-12-02 09:20:00'
+FROM livres WHERE isbn = '9782000000026';

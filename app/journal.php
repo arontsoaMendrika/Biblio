@@ -4,6 +4,7 @@
 //   journaliser('archivage', 'livre', $id, $titre);
 
 const LIBELLES_ACTIONS = [
+    'mise_corbeille' => 'Mise a la corbeille',
     'suppression_definitive' => 'Suppression definitive',
     'archivage' => 'Archivage',
     'restauration' => 'Restauration',
