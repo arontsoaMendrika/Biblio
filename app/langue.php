@@ -12,6 +12,7 @@ const TRADUCTIONS = [
         'Prets' => 'Loans',
         'Adherents' => 'Members',
         'Tableau de bord' => 'Dashboard',
+        'Corbeille' => 'Trash',
         'Journal' => 'Log',
         'Parametres' => 'Settings',
         'Connexion' => 'Log in',

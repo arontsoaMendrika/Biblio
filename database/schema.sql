@@ -19,10 +19,15 @@ CREATE TABLE livres (
   auteur_id INTEGER NOT NULL REFERENCES auteurs(id),
   categorie_id INTEGER NOT NULL REFERENCES categories(id),
   -- besoin 8 (Mandresy) : date d'ajout, pour que le nombre d'ouvrages suive la periode du tableau de bord
-  ajoute_le TEXT NOT NULL DEFAULT (date('now'))
+  ajoute_le TEXT NOT NULL DEFAULT (date('now')),
+  -- niveau 3 partie 2 : suppression logique. NULL = le livre est au catalogue,
+  -- une date = il est dans la corbeille (plus visible, mais restaurable).
+  supprime_le TEXT
 );
 CREATE INDEX idx_livres_titre ON livres (titre COLLATE NOCASE);
 CREATE INDEX idx_livres_categorie ON livres (categorie_id);
+-- la corbeille et le catalogue filtrent tous les deux sur cette colonne
+CREATE INDEX idx_livres_supprime ON livres (supprime_le);
 
 CREATE TABLE adherents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,8 +37,12 @@ CREATE TABLE adherents (
   email TEXT NOT NULL UNIQUE,
   telephone TEXT,
   date_inscription TEXT NOT NULL DEFAULT (date('now')),
-  actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1))
+  actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+  -- niveau 3 partie 2 : meme regle que les livres. actif = 0 et supprime_le rempli
+  -- vont toujours ensemble (les listes de Mendrika filtrent deja sur actif).
+  supprime_le TEXT
 );
+CREATE INDEX idx_adherents_supprime ON adherents (supprime_le);
 
 CREATE TABLE utilisateurs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

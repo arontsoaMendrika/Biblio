@@ -262,3 +262,9 @@ main:focus { outline: none; }
     .fiche { gap: .75rem; }
     table { display: block; overflow-x: auto; white-space: nowrap; }
 }
+
+/* ---- corbeille (niveau 3, partie 2) ---- */
+.actions-ligne { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.actions-ligne form { margin: 0; }
+.actions-ligne .aide { max-width: 22rem; }
+.vieux { color: var(--rouge); font-weight: 600; }

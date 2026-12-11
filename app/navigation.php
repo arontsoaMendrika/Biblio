@@ -24,6 +24,7 @@ function entrees_menu(): array
         ['Prets', '/emprunts', 'gestionnaire', null],
         ['Adherents', '/adherents', 'gestionnaire', null], // pages de Mendrika
         ['Tableau de bord', '/tableau-de-bord', 'gestionnaire', null],
+        ['Corbeille', '/corbeille', 'gestionnaire', null],
         ['Journal', '/journal', 'administrateur', null],
         ['Parametres', '/parametres', 'utilisateur', null],
     ];

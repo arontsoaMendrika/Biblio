@@ -46,6 +46,11 @@ function peut(?array $u, string $action): bool
         'supprimer_livre' => 'administrateur',
         'desactiver_adherent' => 'administrateur',
         'voir_journal' => 'administrateur',
+        // corbeille (niveau 3, partie 2) : un gestionnaire voit et restaure,
+        // seul l'admin peut vider pour de bon (c'est la seule action irreversible)
+        'voir_corbeille' => 'gestionnaire',
+        'restaurer' => 'gestionnaire',
+        'purger_corbeille' => 'administrateur',
     ];
     return isset($droits[$action]) && a_le_role($u, $droits[$action]);
 }

@@ -82,7 +82,8 @@ function filtres_actifs(array $f): bool
 
 function conditions_catalogue(array $f): array
 {
-    $conditions = [];
+    // un livre a la corbeille n'est plus au catalogue, et il n'est jamais empruntable
+    $conditions = ['l.supprime_le IS NULL'];
     $params = [];
     if ($f['q'] !== '') {
         activer_fonctions_sqlite();
@@ -151,7 +152,7 @@ function livre_par_id(int $id): ?array
          LEFT JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
                     FROM emprunts WHERE date_retour_effective IS NULL AND livre_id = :id1
                     GROUP BY livre_id) p ON p.livre_id = l.id
-         WHERE l.id = :id2",
+         WHERE l.id = :id2 AND l.supprime_le IS NULL",
         ['id1' => $id, 'id2' => $id]
     );
 }

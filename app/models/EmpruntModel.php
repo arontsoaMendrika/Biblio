@@ -132,7 +132,8 @@ class EmpruntModel {
                              AND e.date_retour_effective IS NULL
                        ) AS disponibles
                 FROM livres l
-                WHERE l.$colonne = :saisie";
+                WHERE l.$colonne = :saisie
+                  AND l.supprime_le IS NULL"; // un livre a la corbeille n'est plus pretable
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([':saisie' => $saisie]);
         $livre = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -197,7 +198,7 @@ class EmpruntModel {
                       AND date_retour_effective IS NULL
                  )
                  FROM livres
-                 WHERE id = :livre_id'
+                 WHERE id = :livre_id AND supprime_le IS NULL'
             );
             $stmt->execute([':livre_id' => $livreId]);
             $disponibles = $stmt->fetchColumn();

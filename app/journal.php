@@ -4,6 +4,7 @@
 //   journaliser('archivage', 'livre', $id, $titre);
 
 const LIBELLES_ACTIONS = [
+    'mise_corbeille' => 'Mise a la corbeille',
     'suppression_definitive' => 'Suppression definitive',
     'archivage' => 'Archivage',
     'restauration' => 'Restauration',
@@ -34,8 +35,17 @@ function journal_page(int $page, int $parPage): array
     $total = (int) une_valeur('SELECT COUNT(*) FROM journal_actions');
     $pages = max(1, (int) ceil($total / $parPage));
     $page = min(max(1, $page), $pages);
+    // cible_visible : est-ce que la fiche existe encore et n'est pas a la corbeille ?
+    // Sinon on affiche le libelle sans lien, sinon le journal donne des liens morts.
     $lignes = toutes_lignes(
-        'SELECT * FROM journal_actions ORDER BY fait_le DESC, id DESC LIMIT :limite OFFSET :decalage',
+        "SELECT j.*,
+                CASE j.cible_type
+                    WHEN 'adherent' THEN EXISTS (SELECT 1 FROM adherents a WHERE a.id = j.cible_id AND a.supprime_le IS NULL)
+                    WHEN 'livre' THEN EXISTS (SELECT 1 FROM livres l WHERE l.id = j.cible_id AND l.supprime_le IS NULL)
+                    ELSE 0
+                END AS cible_visible
+         FROM journal_actions j
+         ORDER BY j.fait_le DESC, j.id DESC LIMIT :limite OFFSET :decalage",
         ['limite' => $parPage, 'decalage' => ($page - 1) * $parPage]
     );
     return ['lignes' => $lignes, 'total' => $total, 'page' => $page, 'pages' => $pages];
