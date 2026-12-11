@@ -95,10 +95,30 @@ php tests/run.php prets      # seulement les fichiers dont le nom contient "pret
 
 Le script lance un serveur php sur un port libre avec une base de test a part (la vraie base est pas touchee), la remet a zero avant chaque fichier, puis joue les scenarios avec un petit navigateur en curl (cookies + jeton csrf). Il y a un fichier de test par besoin dans `tests/`, plus `test_11_integration.php` pour les pages adherents de Mendrika (layout commun, droits, csrf, CSP).
 
+Deux choses ne peuvent pas etre testees comme ca, parce qu'il n'y a pas de navigateur et donc pas de JavaScript : la coupure de reseau pendant un envoi, et la mise en page sur telephone. Elles ont leurs propres scripts, qui pilotent Chrome par son protocole DevTools, sans rien a installer : voir `tests/navigateur/LISEZ-MOI.md`.
+
 En attendant les pages de Mendrika :
 - les tests se connectent en ouvrant la session directement (`Navigateur::connecter()` ecrit un fichier de session avec `utilisateur_id`, comme le fera sa connexion) ;
 - les morceaux de Mandresy que ses pages vont appeler (limite de tentatives, filtres du catalogue, historique de la fiche, affichage du tableau de bord) sont testes en les appelant directement avec `executer_app()` ;
 - les tests qui ont vraiment besoin de ses pages sont affiches « attente » avec la raison, ils sont ni ok ni en echec.
+
+## Fonctions non terminees
+
+Etat au 11/12/2026, a la fin du niveau 3 partie 2. On prefere une liste honnete a des cases
+cochees trop vite.
+
+| Fonction | Etat | Ce qui manque exactement |
+|---|---|---|
+| Ajout et modification d'un livre | **a faire** | Il n'y a aucun ecran pour creer ou modifier un ouvrage : on les ajoute dans `database/seed.sql`. Consequence directe : le seuil d'alerte de stock bas (`livres.seuil_alerte`) se change seulement en SQL. |
+| Tri du catalogue | **a faire** | La recherche et les filtres marchent, mais on ne peut pas trier par titre, par annee ou par disponibilite. Le tri est fixe (titre croissant). |
+| Chiffres et graphiques du tableau de bord | **partiel** | La page, la periode, les alertes et les raccourcis marchent. Les trois requetes d'agregation (`indicateurs()`, `evolution()`, `prets_par_categorie()`) ne sont pas ecrites : a la place la page affiche un encadre qui dit ce qui manque. Le reste de la page fonctionne. |
+| Retour d'un pret | **partiel** | Le bouton du detail d'un pret envoie sur `POST /emprunts/@id/retour` et ca marche. Une vieille route `POST /emprunts/@id/rendre` appelle une methode `rendre()` qui n'existe pas : a supprimer. |
+| Page 404 | **partiel** | Elle s'affiche bien, mais avec le code 200 au lieu de 404 (`BaseController::introuvable()` affiche la page sans arreter la reponse). |
+| Limite des demandes de mot de passe oublie | **a faire** | La limite de tentatives existe sur la connexion (5 echecs par email + ip en 15 min), pas sur la demande de reinitialisation. |
+| Filtres du journal | **a faire** | `/journal` est bien reserve a l'administrateur et pagine, mais sans filtre par action, par utilisateur ni par date. |
+| Echecs de connexion dans le journal | **a faire** | Ils sont comptes dans `tentatives_connexion` mais pas recopies dans `journal_actions`, donc l'administrateur ne les voit pas dans `/journal`. |
+| Traduction du site | **partiel** | Les libelles principaux (menu, titres, boutons, entetes de tableaux, labels) sont en francais et en anglais. Le texte de detail des pages, les messages flash et les textes d'aide restent en francais. C'est ecrit sur la page Parametres. |
+| Purge automatique de la corbeille | **choix assume** | Pas faite expres, avec les raisons dans `Avancement_binome_niveau3_partie2.md` (etape 1). Les elements de plus de 90 jours sont signales, l'administrateur decide. |
 
 ## Arborescence
 
@@ -121,6 +141,7 @@ Biblio/
 ├── scripts/rappels.php
 ├── storage/                 <- mails.log (pas versionne)
 ├── tests/                   <- run.php, lib.php, test_XX_*.php
+│   └── navigateur/          <- scripts qui pilotent Chrome (coupure reseau, largeur des ecrans)
 ├── docs/                    <- cadrage, choix techniques, journal, modele, plan du site
 └── etapes/                  <- les fiches du cours, cochees au fur et a mesure
 ```
@@ -133,6 +154,7 @@ Biblio/
 - `docs/plan-du-site.md` : toutes les adresses et qui peut y aller
 - `docs/modele.md` : le modele de donnees
 - `Flightphp-Avancement-20260712.md` : suivi d'avancement du binome
+- `Avancement_binome_niveau3_partie1 (1).md` et `Avancement_binome_niveau3_partie2.md` : les suivis a rendre, avec les choix justifies
 
 ## Comment on travaille
 
