@@ -1,0 +1,10 @@
+vendor/
+*.sqlite
+app/config/config.php
+app/log/*
+!app/log/.gitkeep
+.DS_Store
+.vscode/
+.env
+storage/*
+!storage/.gitkeep
