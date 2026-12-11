@@ -415,21 +415,85 @@ voulait resoudre.
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Note de recherche complète, sources incluses
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Note de recherche complète, sources incluses
+
+**Precisions sur ces quatre cases :**
+
+- **Historique.** Une branche par fonctionnalite, fusionnee dans `dev` avec `--no-ff`, donc on
+  voit ou commence et ou finit chaque etape : `feature/corbeille-restauration`,
+  `feature/alertes-tableau-de-bord`, `feature/preferences-utilisateur`,
+  `feature/hors-ligne-reessai`, `feature/qualite-finale`, `feature/jalon-niveau3`. Un commit par
+  reponse du suivi d'avancement, avec le code et la reponse ensemble (pas un gros commit « doc »
+  a la fin).
+  **Ce qui reste a decider, et qu'on n'a pas voulu trancher tout seuls :** il y a trois paires de
+  fichiers presque identiques dans le depot (`test-adherents (1).sh` et `docs/test-adherents.sh`,
+  `Avancement_binome_niveau3_partie1 (1).md` et `docs/Avancement_binome_niveau3_partie1.md`,
+  `Flightphp-Avancement-20260712.md` et `docs/Flightphp-Avancement-20261208.md`). Les contenus
+  sont differents, donc ce n'est pas un simple doublon a supprimer : il faut choisir la version a
+  rendre. A faire a deux avant de rendre.
+- **`README`.** Installation, lancement, comptes de demonstration, configuration, tests,
+  arborescence, documentation : a jour, avec en plus la nouvelle section « Fonctions non
+  terminees » et le renvoi vers `tests/navigateur/LISEZ-MOI.md`.
+- **`schema.sql` et `seed.sql`.** A jour : trois nouvelles tables de cette partie
+  (`preferences_utilisateur`, `envois_formulaire`) et trois nouvelles colonnes
+  (`livres.supprime_le`, `livres.seuil_alerte`, `adherents.supprime_le`), chacune commentee dans
+  le schema avec la raison. Le seed remplit la corbeille et les seuils d'alerte pour que la demo
+  ne soit pas vide. Verifie en recreant la base de zero (etape 5, point 3).
+- **Note de recherche.** `docs/choix-techniques.md` : les choix du niveau 1-2 y etaient deja, on a
+  ajoute la section « Choix du niveau 3, partie 2 » (11 lignes : suppression logique, cascade,
+  purge, seuil, calcul des alertes, preferences, traductions, etat du reseau, envoi qui resiste a
+  la coupure, anti doublon) et une section **Sources** avec 23 liens, surtout de la documentation
+  officielle (manuel PHP, sqlite.org, MDN, RFC 9110, WCAG 2.1, protocole DevTools, docs
+  FlightPHP). Trois de ces sources ont vraiment change ce qu'on a ecrit : MDN qui previent que
+  `navigator.onLine` ne dit pas si un serveur repond (d'ou la route `/ping`), MDN sur `fetch` qui
+  suit les redirections tout seul (d'ou le bug du message flash qui disparaissait), et le critere
+  WCAG 1.4.1 « Use of Color » (d'ou le pictogramme **et** le texte sur les alertes).
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
-- [ ] Changer le statut d'une commande et consulter son historique
-- [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
-- [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
-- [ ] Simuler une perte de connexion pendant un envoi de formulaire
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
+- [x] Vérifier une adresse e-mail à l'inscription *(voir la reserve ci-dessous)*
+- [x] Changer le statut d'une commande et consulter son historique
+- [x] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
+- [x] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
+- [x] Simuler une perte de connexion pendant un envoi de formulaire
+
+**Comment on l'a verifie :** on a fait du scenario un test, `tests/test_16_demo_niveau3.php`.
+Les autres fichiers de tests testent chaque fonction isolement, avec une base remise a zero a
+chaque fichier ; ici les 8 etapes se jouent **a la suite, sur la meme base**, parce que c'est
+comme ca le jour de la demo et que c'est la qu'on decouvre qu'une etape casse la suivante. Un
+dixieme test, a la fin, verifie que le parcours complet n'a laisse aucun pret orphelin, aucune
+transition orpheline, aucun adherent dont `actif` et `supprime_le` se contredisent, et que
+`PRAGMA integrity_check` repond toujours `ok`. Les 10 passent :
+
+```
+ok     demo 1/8 : demander la reinitialisation d'un mot de passe et suivre le lien recu
+ok     demo 2/8 : verifier une adresse email
+ok     demo 3/8 : changer le statut d'un pret et consulter son historique
+ok     demo 4/8 : supprimer un element, le retrouver dans la corbeille, puis le restaurer
+ok     demo 5/8 : montrer une alerte de stock bas et suivre son lien vers la liste filtree
+ok     demo 6/8 : changer la langue et verifier qu'elle est gardee apres reconnexion
+ok     demo 7/8 : consulter le journal en administrateur et y retrouver les actions precedentes
+ok     demo 8/8 : perte de connexion pendant un envoi (partie serveur : aucun doublon)
+ok     le parcours complet n'a laisse la base dans aucun etat bizarre
+```
+
+**Deux reserves, qu'on dira a l'oral :**
+
+1. **Etape 2, « a l'inscription ».** Il n'y a pas de page d'inscription dans le projet : les
+   comptes viennent de `database/seed.sql`. On montre donc la verification sur le compte
+   `fanja@univ.example`, qui a `email_verifie = 0` dans le seed : a la connexion, avec le bon mot
+   de passe, un nouveau lien de verification part, on l'ouvre et l'adresse passe a verifiee. Le
+   mecanisme est bien la, c'est le point de depart qui n'est pas une inscription.
+2. **Etape 8.** La partie serveur (aucun doublon quand on reessaie) est dans ce fichier de tests.
+   La coupure de reseau elle meme demande un navigateur : `tests/navigateur/hors-ligne.mjs`,
+   11 verifications, toutes vertes (detail a l'etape 4). Le jour de la demo on le fera a la main,
+   avec les outils du navigateur en mode « Hors ligne ».
 
 **Adresse du dernier commit : …**
 
