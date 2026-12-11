@@ -19,8 +19,8 @@
         </select>
     </div>
     <div class="champ champ-case">
-        <input type="checkbox" id="dispo" name="dispo" value="1"<?= $f['dispo'] === '1' ? ' checked' : '' ?>>
         <label for="dispo">Seulement les disponibles</label>
+        <input type="checkbox" id="dispo" name="dispo" value="1"<?= $f['dispo'] === '1' ? ' checked' : '' ?>>
     </div>
     <div class="actions">
         <button type="submit" class="bouton">Rechercher</button>

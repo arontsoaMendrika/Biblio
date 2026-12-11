@@ -31,7 +31,7 @@ INSERT INTO livres (titre, annee, isbn, exemplaires, auteur_id, categorie_id) VA
   ('Les Contemplations',                1856, '9782000000009', 1, 5, 1),  -- 9
   ('Le Petit Prince',                   1943, '9782000000010', 3, 9, 4),  -- 10
   ('Vol de nuit',                       1931, '9782000000011', 1, 9, 2),  -- 11
-  ('Terre des hommes',                  1939, '9782000000012', 0, 9, 2),  -- 12 (aucun exemplaire)
+  ('Terre des hommes',                  1939, '9782000000012', 0, 9, 2),  -- 12 
   ('Extension du domaine de la lutte',  1994, '9782000000013', 2, 2, 2),  -- 13
   ('Les Particules élémentaires',       1998, '9782000000014', 1, 2, 2),  -- 14
   ('Soumission',                        2015, '9782000000015', 1, 2, 2),  -- 15
