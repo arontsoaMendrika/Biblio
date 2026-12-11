@@ -12,6 +12,22 @@ $libelles = ['en_cours' => 'En cours', 'retard' => '⚠ En retard', 'rendu' => '
   <li>Statut : <strong><?= e($libelles[$emprunt['statut']]) ?></strong><?= $rendu ? ' le ' . e($emprunt['date_retour_effective']) : '' ?></li>
 </ul>
 
+<section aria-labelledby="historique-titre">
+  <h2 id="historique-titre">Historique des statuts</h2>
+  <?php if ($historique === []): ?>
+    <p>Aucun changement de statut enregistré.</p>
+  <?php else: ?>
+    <ol>
+      <?php foreach ($historique as $transition): ?>
+        <li>
+          <?= $transition['ancien_statut'] === null ? 'Création du prêt : ' . e($libelles[$transition['nouveau_statut']]) : e($libelles[$transition['ancien_statut']]) . ' → ' . e($libelles[$transition['nouveau_statut']]) ?>
+          — <?= e($transition['change_le']) ?>, par <?= e($transition['utilisateur_email']) ?>
+        </li>
+      <?php endforeach; ?>
+    </ol>
+  <?php endif; ?>
+</section>
+
 <?php if (!$rendu): ?>
   <form method="post" action="/emprunts/<?= (int) $emprunt['id'] ?>/retour">
     <?= csrf_champ() ?>

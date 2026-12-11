@@ -47,7 +47,10 @@ class EmpruntController extends BaseController
             $this->introuvable();
             return;
         }
-        $this->afficher('emprunts/detail', ['emprunt' => $emprunt], 'Détail du prêt');
+        $this->afficher('emprunts/detail', [
+            'emprunt' => $emprunt,
+            'historique' => $this->model->historiqueStatuts((int) $id),
+        ], 'Détail du prêt');
     }
 
     public function nouveau(): void
@@ -76,7 +79,14 @@ class EmpruntController extends BaseController
             return;
         }
 
-        $id = $this->model->creer((int) $r['adherent']['id'], (int) $r['livre']['id'], $auj, trim($d['date_retour_prevue']));
+        $utilisateur = \utilisateur_courant();
+        $id = $this->model->creer(
+            (int) $r['adherent']['id'],
+            (int) $r['livre']['id'],
+            $auj,
+            trim($d['date_retour_prevue']),
+            (int) $utilisateur['id']
+        );
         if ($id === null) {
             Flight::response()->status(422);
             $this->formulaire($d, ['livre' => 'Le dernier exemplaire vient d\'être emprunté par quelqu\'un d\'autre.']);
@@ -97,7 +107,8 @@ class EmpruntController extends BaseController
         if (!$this->csrfOk()) {
             return;
         }
-        if ($this->model->rendre((int) $id, $this->aujourdhui())) {
+        $utilisateur = \utilisateur_courant();
+        if ($this->model->rendre((int) $id, $this->aujourdhui(), (int) $utilisateur['id'])) {
             flash('succes', 'Retour enregistré pour « ' . $emprunt['titre'] . ' ».');
         } else {
             flash('erreur', 'Ce livre a déjà été rendu.');

@@ -38,6 +38,6 @@ $router->group('', function (Router $router) use ($adherents, $emprunts) {
     $router->get('/emprunts/nouveau', [$emprunts, 'nouveau']);
     $router->post('/emprunts', [$emprunts, 'creer']);
     $router->get('/emprunts/@id:[0-9]+', [$emprunts, 'detail']);
-    $router->post('/emprunts/@id:[0-9]+/rendre', [$emprunts, 'rendre']);
+    $router->post('/emprunts/@id:[0-9]+/retour', [$emprunts, 'retour']);
 
 }, [SecurityHeadersMiddleware::class]);

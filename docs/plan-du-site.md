@@ -43,7 +43,7 @@ Les lignes marquees **(Mendrika, a faire)** sont des pages de Mendrika pas encor
 | Changer le mot de passe avec le lien | `POST /reinitialiser/{jeton}` | lien mail |
 | Confirmer son email (bouton) | `POST /verifier-email/{jeton}` | lien mail |
 | Enregistrer un pret (Mendrika) | `POST /emprunts` | gestionnaire, admin |
-| Enregistrer un retour (Mendrika, a corriger) | `POST /emprunts/{id}/rendre` (le bouton du detail envoie sur `/retour`) | gestionnaire, admin |
+| Enregistrer un retour | `POST /emprunts/{id}/retour` | gestionnaire, admin |
 | Supprimer definitivement un livre | `POST /livres/{id}/supprimer` | administrateur |
 | Creer un adherent | `POST /adherents` | gestionnaire, admin |
 | Modifier un adherent | `POST /adherents/{id}/modifier` | gestionnaire, admin |

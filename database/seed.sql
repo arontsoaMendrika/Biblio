@@ -95,3 +95,14 @@ INSERT INTO utilisateurs (email, mot_de_passe, role, adherent_id, email_verifie)
   ('hery@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 1, 1),
   ('lalaina@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 2, 1),
   ('fanja@univ.example', '$2y$12$PtQQkltxodktE/1jMl3lf.wEhNZTnpXTynR3/iPG7bEz3x0.spXdG', 'utilisateur', 3, 0);
+
+-- Etat initial de chaque pret de demonstration, puis transition vers "rendu" quand applicable.
+INSERT INTO historique_statuts_emprunt (emprunt_id, ancien_statut, nouveau_statut, utilisateur_id, change_le)
+SELECT id, NULL, 'en_cours', 2, date_emprunt || ' 09:00:00'
+FROM emprunts;
+
+INSERT INTO historique_statuts_emprunt (emprunt_id, ancien_statut, nouveau_statut, utilisateur_id, change_le)
+SELECT id, CASE WHEN date_retour_prevue < date_retour_effective THEN 'retard' ELSE 'en_cours' END,
+       'rendu', 2, date_retour_effective || ' 09:00:00'
+FROM emprunts
+WHERE date_retour_effective IS NOT NULL;

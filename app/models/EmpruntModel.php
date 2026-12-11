@@ -106,6 +106,20 @@ class EmpruntModel {
         return $emprunt ?: null;
     }
 
+    public function historiqueStatuts(int $empruntId): array {
+        $stmt = $this->pdo->prepare(
+            'SELECT h.ancien_statut, h.nouveau_statut, h.change_le,
+                    COALESCE(u.email, \'Compte supprimé\') AS utilisateur_email
+             FROM historique_statuts_emprunt h
+             LEFT JOIN utilisateurs u ON u.id = h.utilisateur_id
+             WHERE h.emprunt_id = :emprunt_id
+             ORDER BY h.change_le ASC, h.id ASC'
+        );
+        $stmt->execute([':emprunt_id' => $empruntId]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function trouverLivre(string $saisie): ?array {
         // La colonne est choisie parmi ces deux noms fixes, jamais depuis une URL.
         $colonne = strlen($saisie) >= 10 ? 'isbn' : 'id';
@@ -171,7 +185,7 @@ class EmpruntModel {
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function creer(int $adherentId, int $livreId, string $auj, string $retourPrevu): ?int {
+    public function creer(int $adherentId, int $livreId, string $auj, string $retourPrevu, int $utilisateurId): ?int {
         $this->pdo->beginTransaction();
 
         try {
@@ -206,6 +220,12 @@ class EmpruntModel {
             ]);
 
             $id = (int) $this->pdo->lastInsertId();
+            $historique = $this->pdo->prepare(
+                "INSERT INTO historique_statuts_emprunt
+                    (emprunt_id, ancien_statut, nouveau_statut, utilisateur_id)
+                 VALUES (:emprunt_id, NULL, 'en_cours', :utilisateur_id)"
+            );
+            $historique->execute([':emprunt_id' => $id, ':utilisateur_id' => $utilisateurId]);
             $this->pdo->commit();
 
             return $id;
@@ -217,15 +237,48 @@ class EmpruntModel {
         }
     }
 
-    public function rendre(int $id, string $auj): bool {
-        $stmt = $this->pdo->prepare(
-            'UPDATE emprunts
-             SET date_retour_effective = :auj
-             WHERE id = :id
-               AND date_retour_effective IS NULL'
-        );
-        $stmt->execute([':auj' => $auj, ':id' => $id]);
+    public function rendre(int $id, string $auj, int $utilisateurId): bool {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT date_retour_prevue, date_retour_effective FROM emprunts WHERE id = :id'
+            );
+            $stmt->execute([':id' => $id]);
+            $pret = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$pret || $pret['date_retour_effective'] !== null) {
+                $this->pdo->rollBack();
+                return false;
+            }
 
-        return $stmt->rowCount() === 1;
+            $ancienStatut = $pret['date_retour_prevue'] < $auj ? 'retard' : 'en_cours';
+            // Seule transition permise : un pret ouvert (en cours ou en retard) devient rendu.
+            $maj = $this->pdo->prepare(
+                'UPDATE emprunts SET date_retour_effective = :auj
+                 WHERE id = :id AND date_retour_effective IS NULL'
+            );
+            $maj->execute([':auj' => $auj, ':id' => $id]);
+            if ($maj->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $historique = $this->pdo->prepare(
+                'INSERT INTO historique_statuts_emprunt
+                    (emprunt_id, ancien_statut, nouveau_statut, utilisateur_id)
+                 VALUES (:emprunt_id, :ancien_statut, \'rendu\', :utilisateur_id)'
+            );
+            $historique->execute([
+                ':emprunt_id' => $id,
+                ':ancien_statut' => $ancienStatut,
+                ':utilisateur_id' => $utilisateurId,
+            ]);
+            $this->pdo->commit();
+            return true;
+        } catch (\Throwable $erreur) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $erreur;
+        }
     }
 }

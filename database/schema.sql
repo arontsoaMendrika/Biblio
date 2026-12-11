@@ -68,6 +68,17 @@ CREATE INDEX idx_emprunts_livre_retour ON emprunts (livre_id, date_retour_effect
 CREATE INDEX idx_emprunts_dates ON emprunts (date_retour_effective, date_retour_prevue);
 CREATE INDEX idx_emprunts_date_emprunt ON emprunts (date_emprunt);
 
+-- Historique immuable des transitions d'etat des prets (niveau 3, partie 1).
+CREATE TABLE historique_statuts_emprunt (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  emprunt_id INTEGER NOT NULL REFERENCES emprunts(id) ON DELETE CASCADE,
+  ancien_statut TEXT CHECK (ancien_statut IS NULL OR ancien_statut IN ('en_cours', 'retard', 'rendu')),
+  nouveau_statut TEXT NOT NULL CHECK (nouveau_statut IN ('en_cours', 'retard', 'rendu')),
+  utilisateur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  change_le TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX idx_historique_emprunt_date ON historique_statuts_emprunt (emprunt_id, change_le, id);
+
 -- besoin 1 (Mandresy) : limite de tentatives de connexion
 -- une ligne par echec, on compte les echecs des 15 dernieres minutes
 CREATE TABLE tentatives_connexion (
