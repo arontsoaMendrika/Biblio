@@ -37,8 +37,8 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Corbeille et restauration | Terminé | 11/12/2026 |
-| 2 | Alertes du tableau de bord | En cours | … |
-| 3 | Préférences de l'utilisateur | À faire | … |
+| 2 | Alertes du tableau de bord | Terminé | 11/12/2026 |
+| 3 | Préférences de l'utilisateur | En cours | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
@@ -118,22 +118,78 @@ sur les lignes anciennes qui n'ont aucun pret lie.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 11/12/2026 | ETU 2 |
+| Alerte de commandes en retard | [x] | 11/12/2026 | ETU 2 |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 11/12/2026 | les deux |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 11/12/2026 | ETU 2 |
+| Calcul des alertes réalisé côté base de données | [x] | 11/12/2026 | ETU 2 |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- **Seuil de stock bas (valeur fixe ou propre à chaque produit) : les deux.** Ce qu'on compare,
+  c'est le nombre d'exemplaires *encore disponibles* (`exemplaires - prets en cours`), pas le
+  nombre d'exemplaires possedes : c'est ca qui dit si on peut encore preter l'ouvrage
+  aujourd'hui. Le seuil general est **0** (`SEUIL_STOCK_BAS_DEFAUT` dans `app/stats.php`), donc
+  « plus un seul exemplaire a preter ». Chaque ouvrage peut avoir son propre seuil dans la
+  colonne `livres.seuil_alerte` ; s'il est `NULL` on prend le seuil general.
+  On a commence a 1 pour le seuil general et c'etait inutilisable : 21 ouvrages sur 25 etaient
+  en alerte, parce que la plupart de nos ouvrages n'ont qu'un seul exemplaire, et un ouvrage
+  disponible se retrouvait signale. A 0, il reste 7 ouvrages en alerte sur le jeu de demo et ce
+  sont les bons. Les ouvrages de cours (`Clean Code`, `Modern Operating Systems`,
+  `Le Petit Prince`) ont `seuil_alerte = 1` dans le seed : ils sont tres demandes, on veut etre
+  prevenu avant le dernier exemplaire, et la page ecrit « (propre a cet ouvrage) » quand c'est
+  ce seuil qui s'applique.
+  **Pas termine :** le seuil se change seulement en SQL, parce que le formulaire d'ajout et de
+  modification d'un livre n'est pas encore fait (c'est un point du niveau 2 encore ouvert). Il est
+  dans la liste des fonctions non terminees du `README`.
+- **Critère d'une commande en retard : un pret pas encore rendu (`date_retour_effective IS NULL`)
+  dont la date de retour prevue est deja passee (`date_retour_prevue < date du jour`).** C'est mot
+  pour mot la definition du statut `retard` de la liste des prets (`EmpruntModel::STATUT_SQL`).
+  C'etait voulu : si les deux definitions ne sont pas identiques, l'alerte annonce un nombre et le
+  lien ouvre une liste qui en montre un autre, et on ne sait plus lequel croire. Un test verifie
+  justement que les deux nombres sont egaux (`tests/test_13_alertes.php`).
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
+`app/stats.php`, fonction `alertes_stock_bas()`. Une seule requete : elle sort les lignes a
+afficher ET le total (`COUNT(*) OVER ()`, calcule avant le `LIMIT`), donc il n'y a aucun comptage
+ni aucun filtrage en php.
+
 ```sql
-…
+SELECT l.id, l.titre, l.exemplaires,
+       l.exemplaires - COALESCE(p.en_cours, 0) AS disponibles,
+       COALESCE(l.seuil_alerte, :seuil) AS seuil,
+       l.seuil_alerte IS NOT NULL AS seuil_du_livre,
+       p.prochain_retour,
+       COUNT(*) OVER () AS total
+FROM livres l
+LEFT JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
+           FROM emprunts
+           WHERE date_retour_effective IS NULL
+           GROUP BY livre_id) p ON p.livre_id = l.id
+WHERE l.supprime_le IS NULL
+  AND l.exemplaires - COALESCE(p.en_cours, 0) <= COALESCE(l.seuil_alerte, :seuil)
+ORDER BY disponibles ASC, l.titre COLLATE NOCASE
+LIMIT :limite
 ```
+
+Trois details qu'on a du corriger en route :
+
+- `LEFT JOIN` et pas `JOIN` : avec un `JOIN`, un ouvrage qui n'a **aucun** pret en cours ne sort
+  pas du tout de la requete, et c'est exactement le cas de `Terre des hommes` (0 exemplaire, jamais
+  prete) qu'on voulait voir en alerte.
+- `WHERE l.supprime_le IS NULL` : un ouvrage mis a la corbeille a l'etape 1 n'est plus au catalogue,
+  ca serait bizarre de demander de racheter un livre qu'on vient de supprimer.
+- la meme condition est reutilisee telle quelle par le filtre `/livres?alerte=stock_bas`
+  (`conditions_catalogue()` dans `app/livres.php`), pour que le nombre de l'alerte et le nombre de
+  la liste filtree ne puissent pas se separer.
+
+Le lien de chaque alerte :
+
+| Alerte | Lien | Ecran ouvert |
+|---|---|---|
+| Prets en retard | `/emprunts?statut=retard` | liste des prets, onglet « En retard » |
+| Stock bas | `/livres?alerte=stock_bas` | catalogue filtre, avec un bandeau qui dit pourquoi |
 
 ---
 

@@ -268,3 +268,25 @@ main:focus { outline: none; }
 .actions-ligne form { margin: 0; }
 .actions-ligne .aide { max-width: 22rem; }
 .vieux { color: var(--rouge); font-weight: 600; }
+
+/* ---- alertes du tableau de bord (niveau 3, partie 2) ---- */
+/* le pictogramme et le texte disent la meme chose : la couleur n'est qu'un rappel */
+.picto {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.5rem; height: 1.5rem; flex: 0 0 auto;
+    border: 2px solid currentColor; border-radius: 50%;
+    font-weight: 700; font-size: .9rem; line-height: 1;
+}
+.bandeau-alertes { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.alerte-ligne {
+    display: flex; gap: .6rem; align-items: flex-start; margin: 0;
+    padding: .6rem .8rem; border: 2px solid var(--bord); border-radius: var(--rayon);
+}
+.alerte-ligne.alerte-alerte { border-color: var(--rouge); background: #fbefed; }
+.alerte-ligne.alerte-ok { border-color: var(--vert); background: #eaf4ee; }
+.bandeau-alerte {
+    display: flex; gap: .6rem; align-items: center;
+    padding: .6rem .8rem; margin: 0 0 1rem;
+    border: 2px solid var(--rouge); border-radius: var(--rayon); background: #fbefed;
+}
+.alertes h2 .picto { vertical-align: middle; margin-right: .3rem; }

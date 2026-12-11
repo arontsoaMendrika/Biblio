@@ -22,6 +22,10 @@
         <label for="dispo">Seulement les disponibles</label>
         <input type="checkbox" id="dispo" name="dispo" value="1"<?= $f['dispo'] === '1' ? ' checked' : '' ?>>
     </div>
+    <?php if ($f['alerte'] !== ''): ?>
+        <?php // on garde le filtre de l'alerte quand on relance une recherche dedans ?>
+        <input type="hidden" name="alerte" value="<?= e($f['alerte']) ?>">
+    <?php endif; ?>
     <div class="actions">
         <button type="submit" class="bouton">Rechercher</button>
         <?php if (filtres_actifs($f)): ?>

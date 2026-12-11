@@ -85,12 +85,29 @@ function tranches(string $du, string $au, string $granularite): array
 }
 
 // ---------- alertes (toujours "aujourd'hui") ----------
+// Les deux alertes sont calculees par la base : une seule requete par alerte, le compte
+// total vient de COUNT(*) OVER () (calcule avant le LIMIT), pas d'un comptage en php.
+//
+// Definitions retenues (voir Avancement_binome_niveau3_partie2.md, etape 2) :
+// - stock bas : exemplaires - prets en cours <= seuil, ou le seuil est celui du livre
+//   (colonne seuil_alerte) et, s'il est vide, SEUIL_STOCK_BAS_DEFAUT.
+//   Le seuil general est 0 : la plupart de nos ouvrages n'ont qu'un exemplaire, avec un
+//   seuil de 1 on aurait alerte sur 21 ouvrages sur 25, dont des ouvrages disponibles.
+//   A 0, l'alerte veut dire « plus un seul exemplaire a preter » et elle est utile.
+//   Pour un ouvrage tres demande, le seuil du livre (1 ou 2) alerte avant le dernier.
+// - pret en retard : pas encore rendu ET la date de retour prevue est passee. C'est la
+//   meme definition que le statut "retard" de la liste des prets (SQL_STATUT_EMPRUNT),
+//   sinon le chiffre de l'alerte ne collerait pas avec la liste ouverte par son lien.
+
+// seuil general, en nombre d'exemplaires encore disponibles
+const SEUIL_STOCK_BAS_DEFAUT = 0;
 
 function alertes_retards(int $limite = 8): array
 {
-    return toutes_lignes(
+    $lignes = toutes_lignes(
         "SELECT e.id, e.date_retour_prevue, l.id AS livre_id, l.titre, ad.id AS adherent_id, ad.prenom, ad.nom,
-                CAST(julianday(:aujourdhui) - julianday(e.date_retour_prevue) AS INTEGER) AS jours
+                CAST(julianday(:aujourdhui) - julianday(e.date_retour_prevue) AS INTEGER) AS jours,
+                COUNT(*) OVER () AS total
          FROM emprunts e
          JOIN livres l ON l.id = e.livre_id
          JOIN adherents ad ON ad.id = e.adherent_id
@@ -99,21 +116,41 @@ function alertes_retards(int $limite = 8): array
          LIMIT :limite",
         ['aujourdhui' => aujourdhui(), 'limite' => $limite]
     );
+    return ['lignes' => $lignes, 'total' => $lignes ? (int) $lignes[0]['total'] : 0];
 }
 
-function alertes_indisponibles(int $limite = 8): array
+function alertes_stock_bas(int $limite = 8): array
 {
     $lignes = toutes_lignes(
-        "SELECT l.id, l.titre, l.exemplaires, p.prochain_retour, COUNT(*) OVER () AS total
+        "SELECT l.id, l.titre, l.exemplaires,
+                l.exemplaires - COALESCE(p.en_cours, 0) AS disponibles,
+                COALESCE(l.seuil_alerte, :seuil) AS seuil,
+                l.seuil_alerte IS NOT NULL AS seuil_du_livre,
+                p.prochain_retour,
+                COUNT(*) OVER () AS total
          FROM livres l
-         JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
-               FROM emprunts WHERE date_retour_effective IS NULL GROUP BY livre_id) p ON p.livre_id = l.id
-         WHERE l.supprime_le IS NULL AND l.exemplaires - p.en_cours <= 0
-         ORDER BY p.prochain_retour ASC
+         LEFT JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
+                    FROM emprunts WHERE date_retour_effective IS NULL GROUP BY livre_id) p ON p.livre_id = l.id
+         WHERE l.supprime_le IS NULL
+           AND l.exemplaires - COALESCE(p.en_cours, 0) <= COALESCE(l.seuil_alerte, :seuil)
+         ORDER BY disponibles ASC, l.titre COLLATE NOCASE
          LIMIT :limite",
-        ['limite' => $limite]
+        ['seuil' => SEUIL_STOCK_BAS_DEFAUT, 'limite' => $limite]
     );
     return ['lignes' => $lignes, 'total' => $lignes ? (int) $lignes[0]['total'] : 0];
+}
+
+// combien d'ouvrages n'ont plus AUCUN exemplaire dispo (sous-ensemble du stock bas),
+// affiche sur la tuile « Ouvrages au catalogue »
+function nb_indisponibles(): int
+{
+    return (int) une_valeur(
+        "SELECT COUNT(*)
+         FROM livres l
+         JOIN (SELECT livre_id, COUNT(*) AS en_cours FROM emprunts
+               WHERE date_retour_effective IS NULL GROUP BY livre_id) p ON p.livre_id = l.id
+         WHERE l.supprime_le IS NULL AND l.exemplaires - p.en_cours <= 0"
+    );
 }
 
 function nombre(int|float $n): string

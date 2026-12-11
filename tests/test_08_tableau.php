@@ -37,7 +37,8 @@ function rendu_tableau(array $params): string
             "evolution" => calcul_mendrika("evolution", $p),
             "categories" => calcul_mendrika("prets_par_categorie", $p),
             "retards" => alertes_retards(),
-            "indisponibles" => alertes_indisponibles(),
+            "stockBas" => alertes_stock_bas(),
+            "nbIndisponibles" => nb_indisponibles(),
             "aujourdhui" => aujourdhui(),
             "dureeMs" => 5,
         ]);
