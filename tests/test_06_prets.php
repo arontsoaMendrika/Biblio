@@ -86,7 +86,41 @@ test('regles du pret : indisponible, retard, deja emprunte, dates, carte inconnu
     verifier(poster_pret($n, ['livre' => '4', 'carte' => 'C0006', 'date_retour_prevue' => $dans(14)])->contient('désactivé'), 'carte desactivee');
 });
 
-en_attente('enregistrer le retour d\'un livre (une seule fois, refuse a un etudiant)', 'chez Mendrika la route POST /emprunts/@id/rendre appelle rendre() qui existe pas (la methode s\'appelle retour()), et le bouton du detail envoie sur /emprunts/@id/retour');
+// Ce test etait « en attente » : la route de retour etait annoncee comme cassee
+// (POST /emprunts/@id/rendre vers une methode qui n'existait pas). Depuis la fusion du
+// code des prets de Mendrika, la bonne route POST /emprunts/@id/retour existe et marche,
+// et l'ancienne a disparu : on remplace donc l'attente par le vrai test.
+test('enregistrer le retour d\'un livre (une seule fois, refuse a un etudiant)', function () {
+    // le pret 5 est en cours dans le seed
+    verifier_egal(null, sql_valeur('SELECT date_retour_effective FROM emprunts WHERE id = 5'), 'au depart il n\'est pas rendu');
+
+    // un etudiant ne peut pas enregistrer un retour
+    $e = new Navigateur();
+    $e->connecter('hery@univ.example');
+    verifier_egal(403, $e->post('/emprunts/5/retour')->code, 'refuse a un etudiant');
+    verifier_egal(null, sql_valeur('SELECT date_retour_effective FROM emprunts WHERE id = 5'), 'et rien n\'a bouge');
+    // ni un visiteur
+    verifier_egal(303, (new Navigateur())->post('/emprunts/5/retour')->code, 'visiteur renvoye a la connexion');
+
+    // le gestionnaire, oui
+    $g = gestionnaire();
+    $r = $g->post('/emprunts/5/retour');
+    verifier_egal(303, $r->code, 'retour accepte');
+    verifier_egal(date('Y-m-d'), sql_valeur('SELECT date_retour_effective FROM emprunts WHERE id = 5'), 'la date du jour est enregistree');
+    verifier($g->get($r->redirigeVers())->contient('Retour enregistré'), 'message de succes');
+    // la transition est dans l'historique des statuts (partie 1)
+    verifier_egal(1, (int) sql_valeur("SELECT COUNT(*) FROM historique_statuts_emprunt WHERE emprunt_id = 5 AND nouveau_statut = 'rendu'"), 'transition vers rendu enregistree');
+
+    // une seule fois : le 2e retour est refuse et ne change pas la date
+    $second = $g->post('/emprunts/5/retour');
+    verifier_egal(date('Y-m-d'), sql_valeur('SELECT date_retour_effective FROM emprunts WHERE id = 5'), 'la date ne change pas');
+    verifier($g->get($second->redirigeVers())->contient('déjà été rendu'), 'message « deja rendu »');
+    verifier_egal(1, (int) sql_valeur("SELECT COUNT(*) FROM historique_statuts_emprunt WHERE emprunt_id = 5 AND nouveau_statut = 'rendu'"), 'pas de 2e transition');
+
+    // l'exemplaire est redevenu disponible
+    $livre = (int) sql_valeur('SELECT livre_id FROM emprunts WHERE id = 5');
+    verifier((int) sql_valeur('SELECT l.exemplaires - (SELECT COUNT(*) FROM emprunts e WHERE e.livre_id = l.id AND e.date_retour_effective IS NULL) FROM livres l WHERE l.id = ?', [$livre]) > 0, 'un exemplaire est libere');
+});
 
 test('la liste des prets filtre par statut et les compteurs collent avec la base', function () {
     $n = gestionnaire();

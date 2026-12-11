@@ -505,15 +505,75 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Claude Code | Corbeille et restauration par petites etapes : colonne `supprime_le`, ecran `/corbeille`, restauration, vidage definitif reserve a l'admin | `php tests/run.php` a chaque etape ; 10 tests ecrits dans `tests/test_12_corbeille.php` ; essais a la main sur la corbeille (restaurer, vider, vidage refuse) | On a change la regle de refus : la version proposee refusait de supprimer un livre qui avait deja ete prete une fois (regle de la suppression definitive). Avec une corbeille ca n'a plus de sens : on ne refuse plus que les prets **en cours**. Les tests de `test_07` ont ete reecrits pour la nouvelle regle |
+| 1 | Claude Code | Expliquer les deux facons de gerer les donnees liees (cascade ou pas) pour choisir | On a redige la regle et les garde-fous nous memes, puis verifie dans le code que la restauration ne touche vraiment qu'une colonne | Choix du binome : **pas de cascade**. Les raisons ecrites a l'etape 1 sont les notres (chiffres du tableau de bord qui bougeraient tout seuls, colonne en plus a gerer) |
+| 2 | Claude Code | Alertes stock bas et retards, calculees cote base, avec un lien vers la liste filtree | Les nombres de l'alerte compares a la main avec ceux des listes, puis un test qui les compare automatiquement (`test_13_alertes.php`) | Le seuil general propose etait 1 : on alertait sur 21 ouvrages sur 25. On l'a passe a 0 et ajoute un seuil par ouvrage (`livres.seuil_alerte`). La decision vient de nous, le constat vient du chiffre affiche |
+| 3 | Claude Code | Sortir les preferences de la table `utilisateurs` dans leur propre table | `php tests/run.php parametres` ; 3 tests ajoutes (une seule ligne par compte, compte sans ligne, la preference suit le compte et pas le navigateur) ; base recreee de zero | On a ajoute le `LEFT JOIN` + `COALESCE` pour qu'un compte **sans** ligne de preferences marche quand meme : la premiere version creait une ligne a l'inscription, ce qui obligeait a toucher la page d'inscription (qui n'existe pas encore) |
+| 3 | Claude Code | Organiser les textes traduits | Verifie qu'un texte non traduit retombe bien sur le francais (test ecrit pour ca) | Choix du binome : cle = le texte francais et pas un code `menu.trash`, pour qu'un oubli affiche du francais lisible et pas un code |
+| 4 | Claude Code | Perte de connexion : message, saisie gardee, bouton reessayer, et surtout pas de doublon | Test navigateur ecrit pour l'occasion (`tests/navigateur/hors-ligne.mjs`) qui coupe vraiment le reseau, + 8 tests serveur (`test_14_hors_ligne.php`) | C'est le test navigateur qui a trouve un vrai bug (le message flash qui disparaissait, voir plus bas). On a aussi impose que le controle anti doublon passe **avant** le CSRF, apres avoir compris que le jeton de Mendrika est a usage unique |
+| 5 | Claude Code | Verifier les droits sur chaque route | Le test tourne et echoue si une route manque dans la liste | On a demande que ce soit un **test** et pas une case a cocher, parce qu'une case se perime au prochain ajout de route. Le test nous a signale 4 routes oubliees de notre liste |
+| 5 | Claude Code | Verifier la mise en page sur telephone | 24 ecrans mesures en 390 x 844 et 1280 x 900 | Le script donnait 6 faux positifs : il comptait comme debordement les tableaux qui defilent horizontalement expres sur telephone. Corrige en ignorant ce qui est dans une zone `overflow-x: auto` |
+| 6 | Claude Code | Jouer le scenario de demonstration en entier | Les 10 tests de `test_16_demo_niveau3.php` passent | On a demande que les 8 etapes se jouent **a la suite sur la meme base** et pas chacune sur une base neuve, pour reproduire les conditions de la demo |
+| 6 | Claude Code | Completer la note de recherche avec des sources | Les liens sont de la documentation officielle (php.net, sqlite.org, MDN, RFC, W3C) ; **a relire une derniere fois avant de rendre** | On a garde surtout de la documentation officielle plutot que des reponses de forum, et on n'a cite que les pages qui ont vraiment servi |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+**Le cas le plus net : le seuil de stock bas a 1.** A l'etape 2, le code propose comparait les
+exemplaires disponibles a un seuil general de **1**, ce qui parait logique (« il reste moins d'un
+exemplaire »). Le code etait juste, la requete marchait, les tests passaient. Sauf qu'en ouvrant la
+page on lisait « Alerte : 21 ouvrage(s) en stock bas » sur un catalogue de 25 ouvrages, et dans la
+liste il y avait des ouvrages **disponibles**. La raison : presque tous nos ouvrages n'ont qu'un
+seul exemplaire, donc `1 - 0 = 1 <= 1` est vrai pour un livre tranquillement pose sur l'etagere.
+L'erreur n'etait pas dans le code, elle etait dans la regle : le seuil avait ete choisi sans
+regarder a quoi ressemblent nos donnees. **Comment on l'a repere :** en regardant le chiffre
+affiche, pas le code. Un test qui verifie « le nombre de l'alerte = le nombre de la liste » passait
+tres bien avec 21, parce que les deux etaient faux de la meme facon. On a corrige en passant le
+seuil general a 0 et en ajoutant un seuil par ouvrage pour les livres de cours.
+
+**Un deuxieme cas, plus discret.** Toujours a l'etape 2, la premiere version de la requete faisait
+un `JOIN` avec les prets en cours au lieu d'un `LEFT JOIN`. Resultat : `Terre des hommes`
+(0 exemplaire, jamais prete) n'apparaissait **pas** dans l'alerte, alors que c'est exactement le cas
+le plus grave. Un `JOIN` ne garde que les livres qui ont au moins un pret en cours. Repere en
+cherchant a la main, dans la liste affichee, un ouvrage dont on savait qu'il devait y etre.
+
+**La lecon qu'on en tire :** l'IA se trompe rarement sur la syntaxe et souvent sur la **regle
+metier**, parce qu'elle ne connait pas nos donnees. Le seul controle qui marche, c'est d'ouvrir la
+page et de verifier un chiffre qu'on sait calculer de tete.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+**Un POST n'est pas idempotent, et c'est a nous de rattraper ca.**
+
+Au depart, pour l'etape 4, on croyait avoir deja regle le probleme : le jeton CSRF est a usage
+unique, donc si l'utilisateur envoie deux fois le meme formulaire, le deuxieme est refuse, donc pas
+de doublon. Techniquement c'est vrai. Mais ca ne resout pas le probleme de l'utilisateur.
+
+Voila ce qu'on a compris. Quand le reseau coupe pendant un envoi, il y a **deux situations
+differentes** que l'utilisateur ne peut pas distinguer :
+
+1. la demande n'est jamais arrivee au serveur → rien n'est enregistre, il faut reessayer ;
+2. la demande est arrivee, le serveur a tout fait, c'est **la reponse** qui s'est perdue en route →
+   tout est enregistre, il ne faut surtout pas reessayer.
+
+Dans les deux cas il voit la meme chose : rien. Il n'a aucun moyen de savoir. Donc il reessaie, et
+dans le cas 2 il cree un doublon.
+
+Un GET, on peut le refaire autant de fois qu'on veut : il ne change rien. C'est ce qu'on appelle
+etre **idempotent**. Un POST, non : chaque POST ajoute une ligne. Et ca, aucune protection
+generale du serveur ne peut le deviner — le serveur ne sait pas si deux POST identiques sont
+« la meme demande envoyee deux fois » ou « deux vraies demandes qui se ressemblent » (deux prets
+du meme livre au meme adherent le meme jour, ca peut exister). **C'est l'application qui doit
+le dire.**
+
+Notre facon de le dire : la page met dans le formulaire une cle tiree au hasard. Cette cle, c'est
+le nom de **cet envoi la**. Le serveur garde les cles qu'il a deja traitees avec l'adresse ou il
+avait renvoye l'utilisateur. Si la meme cle revient, il n'y a pas a reflechir : c'est le meme envoi,
+on ne refait rien, on renvoie au meme endroit. Du coup reessayer devient sans danger, meme a
+l'aveugle — et c'est ca qu'on voulait : pouvoir dire a l'utilisateur « reessayez » sans mentir.
+
+Et c'est aussi pour ca qu'on verifie la cle **avant** le CSRF : avec le CSRF d'abord, un nouvel
+essai legitime finirait en « formulaire expire ». Pas de doublon, d'accord, mais l'utilisateur
+repart sans savoir si son pret est enregistre. Le doublon est evite, le probleme reste.
 
 ---
 
