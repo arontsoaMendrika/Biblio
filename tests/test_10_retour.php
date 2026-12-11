@@ -42,8 +42,10 @@ test('les messages ne disparaissent pas tout seuls', function () {
 });
 
 test('toutes les listes ont un etat vide avec un texte utile', function () {
-    // on vide les prets pour tester les listes vides
+    // on vide les prets pour tester les listes vides, et le journal (le seed y met
+    // deja les deux mises a la corbeille de la demo, voir database/seed.sql)
     sql('DELETE FROM emprunts');
+    sql('DELETE FROM journal_actions');
     $g = new Navigateur();
     $g->connecter('admin@biblio.example');
     $cas = [

@@ -1,3 +1,8 @@
+<?php
+// Confirmation : depuis le niveau 3 partie 2 on met le livre a la corbeille, on ne l'efface pas.
+// $livre, $refus, $liens
+$nbRendus = (int) $liens['total'] - (int) $liens['en_cours'];
+?>
 <?php if ($refus): ?>
     <section class="carte etroite large">
         <h1>Impossible de supprimer « <?= e($livre['titre']) ?> »</h1>
@@ -6,15 +11,18 @@
     </section>
 <?php else: ?>
     <?= vue('partials/confirmation', [
-        'question' => 'Supprimer definitivement « ' . $livre['titre'] . ' » ?',
-        'consequences' => [
-            'Le livre « ' . $livre['titre'] . ' » de ' . $livre['auteur'] . ' (n° ' . $livre['id'] . ', ISBN ' . (isbn_lisible($livre['isbn']) ?: 'non renseigne') . ') sera efface de la base, avec ses ' . $livre['exemplaires'] . ' exemplaire(s).',
-            "Il n'a jamais ete prete : aucun pret ni aucun adherent n'est touche.",
-            "Cette action est definitive : il n'y a pas de corbeille pour une suppression definitive.",
-            "L'action sera notee dans le journal avec votre nom et l'heure.",
-        ],
+        'question' => 'Mettre « ' . $livre['titre'] . ' » a la corbeille ?',
+        'consequences' => array_values(array_filter([
+            'Le livre « ' . $livre['titre'] . ' » de ' . $livre['auteur'] . ' (n° ' . $livre['id'] . ', ISBN ' . (isbn_lisible($livre['isbn']) ?: 'non renseigne') . ') sort du catalogue et ne peut plus etre prete.',
+            $nbRendus > 0
+                ? "Ses $nbRendus pret(s) deja rendu(s) ne bougent pas : l'historique des adherents reste complet."
+                : "Il n'a jamais ete prete : aucun pret ni aucun adherent n'est touche.",
+            "Rien n'est efface : il apparait dans la corbeille et un gestionnaire peut le restaurer.",
+            "Seul un administrateur peut ensuite le vider pour de bon, depuis la corbeille.",
+            "L'action sera notee dans le journal avec votre email et l'heure.",
+        ])),
         'action' => '/livres/' . $livre['id'] . '/supprimer',
-        'bouton' => 'Oui, supprimer definitivement',
+        'bouton' => 'Oui, mettre a la corbeille',
         'annuler' => '/livres/' . $livre['id'],
         'danger' => true,
     ]) ?>

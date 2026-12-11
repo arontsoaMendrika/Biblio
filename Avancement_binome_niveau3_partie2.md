@@ -36,8 +36,8 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | En cours | … |
-| 2 | Alertes du tableau de bord | À faire | … |
+| 1 | Corbeille et restauration | Terminé | 11/12/2026 |
+| 2 | Alertes du tableau de bord | En cours | … |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
@@ -88,7 +88,29 @@ Pour que ca tienne, deux garde-fous :
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+**Reponse : non, on ne vide pas automatiquement. On signale les vieux elements et c'est l'administrateur qui tranche.**
+
+Les trois raisons :
+
+1. **Dans une bibliotheque le delai utile est long.** Un livre mis a la corbeille revient souvent
+   apres l'inventaire (il etait pas perdu, il etait mal range), et un adherent revient a la
+   rentree suivante. Un delai de 30 jours effacerait pile les cas qu'on veut rattraper.
+2. **Une purge automatique devrait refaire les memes controles**, et donc sauter presque tous les
+   elements (des qu'il y a un pret dans l'historique on refuse). On aurait un travail de fond qui
+   tourne et qui ne supprime quasiment rien : beaucoup de code pour un resultat invisible, et
+   surtout impossible a expliquer a l'utilisateur (« pourquoi celui la est parti et pas l'autre ? »).
+3. **On n'a rien pour lancer un travail regulier.** Le projet tourne avec le serveur de php en
+   local, il y a pas de cron garanti sur la machine de la salle. Notre `scripts/rappels.php` est
+   deja lance a la main. Une purge dite « automatique » partirait en fait le jour ou quelqu'un
+   pense a lancer le script : c'est pire qu'une action manuelle, parce qu'on croit que c'est
+   automatique.
+
+Ce qu'on a fait a la place : la corbeille est triee du plus recent au plus ancien, elle affiche la
+date et qui a supprime, et au dela de 90 jours (`JOURS_CORBEILLE_ANCIEN` dans `app/corbeille.php`)
+la ligne porte un « ! la depuis N jours ». L'administrateur voit donc tout de suite ce qui traine,
+et c'est lui qui vide, avec une confirmation nominative et une ligne de journal. Si un jour on a
+un vrai cron, le passage a une purge auto est petit : il reste qu'a appeler `purger_element()`
+sur les lignes anciennes qui n'ont aucun pret lie.
 
 ---
 
@@ -210,7 +232,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | 3 h | Etape 1 finie : colonne `supprime_le` sur `livres` et `adherents`, ecran `/corbeille` a deux onglets, restauration (gestionnaire) et vidage definitif (admin seul), les deux dans le journal. La suppression d'un livre et celle d'un adherent passent maintenant par la corbeille. 10 tests ajoutes dans `tests/test_12_corbeille.php`. | Etape 2 : les alertes du tableau de bord (seuil de stock bas, prets en retard, liens vers les listes filtrees) | Deux regressions trouvees par les tests et corrigees : le journal pointait vers la fiche d'un adherent parti a la corbeille (lien mort 404), et filtrer `actif = 1` dans `trouverAdherentParCarte` changeait le message « carte desactivee » en « carte inconnue » |
 
 ---
 

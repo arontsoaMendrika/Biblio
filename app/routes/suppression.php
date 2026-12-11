@@ -1,13 +1,18 @@
 <?php
-// Besoin 7 (Mandresy) : confirmation, suppression definitive, controle des droits,
-// verification des prets lies et journal.
+// Besoin 7 (Mandresy) : confirmation, controle des droits, verification des prets lies
+// et journal.
 //
 // Decisions (voir docs/journal.md) :
-// - livre : suppression definitive seulement s'il n'a JAMAIS ete prete (erreur de saisie).
-//   S'il a des prets (en cours ou rendus) on refuse : sinon on perd l'historique
-//   ou on laisse des prets orphelins. Pour un livre qui sert plus -> archivage (Mendrika).
-// - adherent : la suppression (logique, colonne actif) est celle de Mendrika dans
-//   AdherentController::supprimer() ; on y a juste ajoute le controle admin et le journal.
+// - depuis le niveau 3 partie 2, supprimer un livre ne l'efface plus : ca le met a la
+//   corbeille (colonne supprime_le). Il sort du catalogue et des prets possibles, mais
+//   l'historique des prets des adherents reste entier et un gestionnaire peut le remettre.
+//   Seul l'admin peut le vider pour de bon, depuis /corbeille, et seulement s'il n'a
+//   jamais ete prete (voir app/routes/corbeille.php).
+// - on refuse quand meme la mise a la corbeille d'un livre qui a des prets EN COURS :
+//   sinon on cacherait un livre que des adherents ont entre les mains.
+// - adherent : la suppression (logique) est celle de Mendrika dans
+//   AdherentController::supprimer() ; on y a juste ajoute le controle admin, le journal
+//   et la date de mise a la corbeille.
 
 // ce qui est lie au livre, pour dire exactement ce qui disparait (ou pourquoi on refuse)
 function liens_livre(int $livreId): array
@@ -24,9 +29,8 @@ function raison_refus_suppression_livre(array $liens): ?string
     if ((int) $liens['en_cours'] > 0) {
         return "Ce livre a {$liens['en_cours']} pret(s) en cours : il ne peut pas etre supprime tant que les exemplaires ne sont pas rendus.";
     }
-    if ((int) $liens['total'] > 0) {
-        return "Ce livre a deja ete prete {$liens['total']} fois. Le supprimer effacerait l'historique des prets des adherents : archivez-le plutot.";
-    }
+    // les prets deja rendus ne bloquent plus : la mise a la corbeille ne les touche pas,
+    // ils restent dans l'historique du livre et dans celui de l'adherent.
     return null;
 }
 
@@ -37,6 +41,7 @@ Flight::route('GET /livres/@id:[0-9]+/supprimer', function (string $id) {
 
     rendre('suppression/livre', [
         'titre' => 'Supprimer « ' . $livre['titre'] . ' »',
+        'liens' => $liens,
         'ariane' => [['Accueil', '/'], ['Catalogue', chemin_retour_catalogue()], [$livre['titre'], '/livres/' . $livre['id']], ['Supprimer', null]],
         'livre' => $livre,
         'refus' => raison_refus_suppression_livre($liens),
@@ -60,20 +65,21 @@ Flight::route('POST /livres/@id:[0-9]+/supprimer', function (string $id) {
         flash('erreur', 'Suppression refusee. ' . $refus);
         rediriger('/livres/' . $livre['id']);
     }
-    requete('DELETE FROM livres WHERE id = :id', ['id' => $livre['id']]);
-    journaliser('suppression_definitive', 'livre', (int) $livre['id'], $livre['titre'], 'ISBN ' . ($livre['isbn'] ?: '-') . ', ' . $livre['exemplaires'] . ' exemplaire(s)');
+    mettre_a_la_corbeille('livre', (int) $livre['id']);
+    journaliser('mise_corbeille', 'livre', (int) $livre['id'], $livre['titre'], 'ISBN ' . ($livre['isbn'] ?: '-') . ', ' . $livre['exemplaires'] . ' exemplaire(s)');
     db()->exec('COMMIT');
 
-    flash('succes', "Le livre « {$livre['titre']} » a ete supprime definitivement.");
+    flash('succes', "Le livre « {$livre['titre']} » est dans la corbeille. Il n'est plus au catalogue, mais rien n'est perdu : un gestionnaire peut le restaurer.");
     rediriger(chemin_retour_catalogue());
 });
 
 // ---------- journal des actions (admin) ----------
 
 Flight::route('GET /journal', function () {
-    exiger_droit('voir_journal');
+    $u = exiger_droit('voir_journal');
     rendre('journal/index', [
         'titre' => 'Journal des actions',
         'ariane' => [['Accueil', '/'], ['Journal', null]],
+        'u' => $u,
     ] + journal_page((int) entree('page', 1), par_page()));
 });

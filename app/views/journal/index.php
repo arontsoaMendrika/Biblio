@@ -18,10 +18,15 @@
                 <td><?= e(LIBELLES_ACTIONS[$l['action']] ?? $l['action']) ?></td>
                 <td>
                     <?= e($l['cible_type']) ?> n° <?= e($l['cible_id']) ?> :
-                    <?php if ($l['cible_type'] === 'adherent'): ?>
+                    <?php if ($l['cible_visible'] && $l['cible_type'] === 'adherent'): ?>
                         <a href="<?= e(url('/adherents/' . $l['cible_id'])) ?>"><?= e($l['libelle']) ?></a>
+                    <?php elseif ($l['cible_visible'] && $l['cible_type'] === 'livre'): ?>
+                        <a href="<?= e(url('/livres/' . $l['cible_id'])) ?>"><?= e($l['libelle']) ?></a>
                     <?php else: ?>
                         <?= e($l['libelle']) ?>
+                        <?php if ($l['action'] === 'mise_corbeille' && peut($u, 'voir_corbeille')): ?>
+                            <small>(<a href="<?= e(url('/corbeille', ['type' => $l['cible_type']])) ?>">dans la corbeille</a>)</small>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </td>
                 <td><?= e($l['details'] ?? '') ?></td>

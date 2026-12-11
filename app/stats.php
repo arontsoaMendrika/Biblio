@@ -108,7 +108,7 @@ function alertes_indisponibles(int $limite = 8): array
          FROM livres l
          JOIN (SELECT livre_id, COUNT(*) AS en_cours, MIN(date_retour_prevue) AS prochain_retour
                FROM emprunts WHERE date_retour_effective IS NULL GROUP BY livre_id) p ON p.livre_id = l.id
-         WHERE l.exemplaires - p.en_cours <= 0
+         WHERE l.supprime_le IS NULL AND l.exemplaires - p.en_cours <= 0
          ORDER BY p.prochain_retour ASC
          LIMIT :limite",
         ['limite' => $limite]

@@ -267,3 +267,4 @@ main:focus { outline: none; }
 .actions-ligne { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .actions-ligne form { margin: 0; }
 .actions-ligne .aide { max-width: 22rem; }
+.vieux { color: var(--rouge); font-weight: 600; }

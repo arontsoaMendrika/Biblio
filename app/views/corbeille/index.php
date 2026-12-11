@@ -11,6 +11,11 @@ $estLivre = $type === 'livre';
             Seul un administrateur peut les vider pour de bon.
         <?php endif; ?>
     </p>
+    <p class="aide">
+        La corbeille ne se vide pas toute seule. Les elements qui sont la depuis plus de
+        <?= JOURS_CORBEILLE_ANCIEN ?> jours sont signales (« ! la depuis N jours »), c'est a
+        l'administrateur de decider.
+    </p>
 </div>
 
 <nav class="onglets" aria-label="Type d'element">
@@ -51,7 +56,12 @@ $estLivre = $type === 'livre';
                         <?= e($l['numero_carte']) ?><br><small><?= e($l['email']) ?></small>
                     <?php endif; ?>
                 </td>
-                <td><?= e(date_fr($l['supprime_le'])) ?> <?= e(substr((string) $l['supprime_le'], 11, 5)) ?></td>
+                <td>
+                    <?= e(date_fr($l['supprime_le'])) ?> <?= e(substr((string) $l['supprime_le'], 11, 5)) ?>
+                    <?php if ((int) $l['jours'] >= JOURS_CORBEILLE_ANCIEN): ?>
+                        <br><small class="vieux">! la depuis <?= (int) $l['jours'] ?> jours</small>
+                    <?php endif; ?>
+                </td>
                 <td><?= e($l['par_qui'] ?? 'inconnu') ?></td>
                 <td class="actions-ligne">
                     <?php if (peut($u, 'restaurer')): ?>

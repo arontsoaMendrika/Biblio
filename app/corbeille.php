@@ -12,6 +12,11 @@
 
 const TYPES_CORBEILLE = ['livre' => 'Livres', 'adherent' => 'Adherents'];
 
+// On ne vide PAS la corbeille automatiquement (la raison est dans
+// Avancement_binome_niveau3_partie2.md, etape 1). A la place, au dela de ce nombre de
+// jours l'element est signale a l'administrateur, qui decide lui meme.
+const JOURS_CORBEILLE_ANCIEN = 90;
+
 function type_corbeille_demande(): string
 {
     $type = (string) entree('type', 'livre');
@@ -33,6 +38,7 @@ function corbeille_livres(int $page, int $parPage): array
     $lignes = toutes_lignes(
         "SELECT cible.id, cible.titre AS libelle, cible.isbn, cible.exemplaires, cible.supprime_le,
                 a.nom AS auteur,
+                CAST(julianday('now', 'localtime') - julianday(cible.supprime_le) AS INTEGER) AS jours,
                 (SELECT COUNT(*) FROM emprunts e WHERE e.livre_id = cible.id) AS nb_lies,
                 " . SQL_QUI_A_SUPPRIME . " AS par_qui
          FROM livres cible
@@ -53,6 +59,7 @@ function corbeille_adherents(int $page, int $parPage): array
     $lignes = toutes_lignes(
         "SELECT cible.id, cible.prenom || ' ' || cible.nom AS libelle, cible.numero_carte, cible.email,
                 cible.supprime_le,
+                CAST(julianday('now', 'localtime') - julianday(cible.supprime_le) AS INTEGER) AS jours,
                 (SELECT COUNT(*) FROM emprunts e WHERE e.adherent_id = cible.id) AS nb_lies,
                 " . SQL_QUI_A_SUPPRIME . " AS par_qui
          FROM adherents cible

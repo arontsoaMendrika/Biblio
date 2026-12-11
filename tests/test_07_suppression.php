@@ -1,5 +1,8 @@
 <?php
-// Besoin 7 (partie Mandresy) : confirmation, suppression definitive, droits, prets lies, journal
+// Besoin 7 (partie Mandresy) : confirmation, droits, prets lies, journal.
+// Depuis le niveau 3 partie 2, supprimer ne veut plus dire effacer : le livre (ou
+// l'adherent) part a la corbeille. Le vidage definitif se fait depuis /corbeille
+// et il est teste dans test_12_corbeille.php.
 
 function admin(): Navigateur
 {
@@ -19,8 +22,9 @@ test('la confirmation nomme le livre et dit ce qui va disparaitre', function () 
     $id = livre_jamais_prete();
     $r = admin()->get("/livres/$id/supprimer");
     verifier_egal(200, $r->code, 'code');
-    verifier($r->contient('Supprimer definitivement « Livre en double par erreur » ?'), 'question avec le titre');
+    verifier($r->contient('Mettre « Livre en double par erreur » a la corbeille ?'), 'question avec le titre');
     verifier($r->contient('aucun pret ni aucun adherent'), 'ce qui est touche');
+    verifier($r->contient('un gestionnaire peut le restaurer'), 'on dit que c\'est rattrapable');
     verifier($r->contient('Annuler'), 'bouton annuler');
 });
 
@@ -57,25 +61,32 @@ test('un livre avec un pret en cours ne peut pas etre supprime', function () {
     verifier($n->get('/livres/3')->contient('Suppression refusee'), 'message de refus');
 });
 
-test('un livre deja prete (historique) n\'est pas supprime non plus : pas de prets orphelins', function () {
+test('un livre deja prete part a la corbeille sans toucher a son historique', function () {
     $n = admin();
     sql("UPDATE emprunts SET date_retour_effective = date('now') WHERE id = 1"); // plus aucun pret en cours sur le livre 3
     $n->post('/livres/3/supprimer', ['confirmer' => 'oui']);
-    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = 3'), 'livre toujours la');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = 3'), 'la ligne est toujours la');
+    verifier(sql_valeur('SELECT supprime_le FROM livres WHERE id = 3') !== null, 'mais elle est a la corbeille');
     verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM emprunts e LEFT JOIN livres l ON l.id = e.livre_id WHERE l.id IS NULL'), 'aucun pret orphelin');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM emprunts WHERE livre_id = 3'), 'son historique de prets est garde');
+    verifier_egal(404, $n->get('/livres/3')->code, 'la fiche sort du catalogue');
+    // on le remet en place pour les tests suivants
+    sql('UPDATE livres SET supprime_le = NULL WHERE id = 3');
 });
 
-test('suppression definitive d\'un livre jamais prete + ligne dans le journal', function () {
+test('mise a la corbeille d\'un livre jamais prete + ligne dans le journal', function () {
     $id = (int) sql_valeur("SELECT id FROM livres WHERE titre = 'Livre en double par erreur'");
     $n = admin();
     $r = $n->post("/livres/$id/supprimer", ['confirmer' => 'oui']);
     verifier_egal(303, $r->code, 'code');
-    verifier_egal(0, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'livre supprime');
-    verifier($n->get($r->redirigeVers())->contient('a ete supprime definitivement'), 'message de succes');
-    verifier_egal(404, $n->get("/livres/$id/supprimer")->code, 'le livre n\'existe plus : 404');
+    verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM livres WHERE id = ?', [$id]), 'la ligne existe toujours');
+    verifier(sql_valeur('SELECT supprime_le FROM livres WHERE id = ?', [$id]) !== null, 'elle est a la corbeille');
+    verifier($n->get($r->redirigeVers())->contient('est dans la corbeille'), 'message de succes');
+    verifier_egal(404, $n->get("/livres/$id")->code, 'la fiche n\'est plus au catalogue : 404');
+    verifier($n->get('/corbeille')->contient('Livre en double par erreur'), 'il apparait dans la corbeille');
 
     $ligne = sql('SELECT * FROM journal_actions ORDER BY id DESC LIMIT 1')[0];
-    verifier_egal('suppression_definitive', $ligne['action'], 'action');
+    verifier_egal('mise_corbeille', $ligne['action'], 'action');
     verifier_egal('admin@biblio.example', $ligne['utilisateur_email'], 'qui');
     verifier_egal('Livre en double par erreur', $ligne['libelle'], 'quoi');
     verifier(str_starts_with($ligne['fait_le'], date('Y-m-d')), 'quand');
@@ -95,8 +106,9 @@ test('adherent : suppression logique refusee s\'il a des livres, sinon faite et 
     verifier($n->get('/adherents/6/supprimer')->contient('Vous allez supprimer Volana Razafy'), 'confirmation nominative');
     $n->post('/adherents/6/supprimer');
     verifier_egal(0, (int) sql_valeur('SELECT actif FROM adherents WHERE id = 6'), 'desactive');
+    verifier(sql_valeur('SELECT supprime_le FROM adherents WHERE id = 6') !== null, 'date de mise a la corbeille posee');
     verifier_egal(1, (int) sql_valeur('SELECT COUNT(*) FROM emprunts WHERE adherent_id = 6'), 'historique garde');
-    verifier_egal(1, (int) sql_valeur("SELECT COUNT(*) FROM journal_actions WHERE action = 'desactivation' AND cible_type = 'adherent' AND cible_id = 6"), 'ligne de journal');
+    verifier_egal(1, (int) sql_valeur("SELECT COUNT(*) FROM journal_actions WHERE action = 'mise_corbeille' AND cible_type = 'adherent' AND cible_id = 6"), 'ligne de journal');
     verifier($n->get('/journal')->contient('Volana Razafy (C0006)'), 'visible dans la page journal');
 });
 

@@ -164,10 +164,11 @@ class AdherentController extends BaseController{
             Flight::redirect('/adherents/' . (int) $id);
             return;
         }
-        $this->model->desactiver((int) $id);
+        // niveau 3 partie 2 : actif = 0 + supprime_le, pour que l'adhérent arrive dans /corbeille
+        \mettre_a_la_corbeille('adherent', (int) $id);
         // journal des actions sensibles (Mandresy, besoin 7)
-        \journaliser('desactivation', 'adherent', (int) $id, $adherent['prenom'] . ' ' . $adherent['nom'] . ' (' . $adherent['numero_carte'] . ')');
-        flash('succes', 'Adhérent supprimé. Son historique d\'emprunts est conservé.');
+        \journaliser('mise_corbeille', 'adherent', (int) $id, $adherent['prenom'] . ' ' . $adherent['nom'] . ' (' . $adherent['numero_carte'] . ')');
+        flash('succes', 'Adhérent mis à la corbeille. Son historique d\'emprunts est conservé et un gestionnaire peut le restaurer.');
         Flight::redirect('/adherents');
     }
 }
