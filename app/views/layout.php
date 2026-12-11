@@ -19,8 +19,19 @@ $ariane = $ariane ?? [];
 <body>
 <a class="lien-evitement" href="#contenu"><?= e(t('Aller au contenu')) ?></a>
 
+<?php // Etat du reseau (etape 4). Les deux zones restent cachees tant que tout va bien.
+// #hors-ligne : la connexion est coupee (navigator.onLine).
+// #chargement : un envoi est en cours, ou il a echoue -> message + bouton Reessayer.
+// data-ping : l'adresse que le js interroge pour savoir si le serveur repond pour de vrai. ?>
 <div id="hors-ligne" class="bandeau-hors-ligne" role="alert" hidden>
-    Vous etes hors ligne : les pages et les formulaires ne marcheront pas tant que la connexion n'est pas revenue.
+    <span class="picto" aria-hidden="true">!</span>
+    <span>Vous etes hors ligne : les pages et les formulaires ne marcheront pas tant que la connexion n'est pas revenue. Ce que vous avez tape reste a l'ecran.</span>
+</div>
+
+<div id="chargement" class="bandeau-reseau" data-ping="/ping" role="status" aria-live="polite" hidden>
+    <span class="picto" aria-hidden="true">o</span>
+    <span id="chargement-texte">Envoi en cours...</span>
+    <button type="button" class="bouton petit" data-reessayer hidden>Reessayer</button>
 </div>
 
 <header class="entete">

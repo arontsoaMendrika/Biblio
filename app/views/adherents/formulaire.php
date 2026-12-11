@@ -17,8 +17,11 @@ $champs = [
   <p>Numéro de carte : <strong><?= e($donnees['numero_carte']) ?></strong> (attribué automatiquement)</p>
 <?php endif; ?>
 
-<form method="post" action="<?= e($action) ?>" novalidate>
+<?php // data-garde-saisie : si le reseau coupe, la page ne bouge pas et la saisie reste
+      // champ_envoi() : cle de cet envoi, pour qu'un nouvel essai ne cree pas 2 adherents ?>
+<form method="post" action="<?= e($action) ?>" novalidate data-garde-saisie data-envoi-unique>
   <?= csrf_champ() ?>
+  <?= champ_envoi($donnees['_envoi'] ?? null) ?>
   <?php foreach ($champs as $nom => [$libelle, $type, $requis]): ?>
     <div class="champ">
       <label for="<?= $nom ?>"><?= e($libelle) ?><?= $requis ? ' *' : '' ?></label>

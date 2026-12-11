@@ -128,6 +128,20 @@ CREATE TABLE jetons (
   utilise_le TEXT
 );
 
+-- niveau 3 partie 2, etape 4 : un envoi de formulaire = une cle unique.
+-- Quand le reseau coupe, l'utilisateur ne sait pas si sa demande est arrivee. Il reessaie,
+-- et le meme formulaire part deux fois. On garde la cle de chaque envoi deja traite avec
+-- l'adresse ou on l'avait renvoye : au 2e passage on ne refait rien, on renvoie au meme
+-- endroit. On ne garde pas ca en session : la session peut expirer ou changer d'onglet.
+CREATE TABLE envois_formulaire (
+  cle TEXT PRIMARY KEY,
+  utilisateur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  redirection TEXT NOT NULL,
+  fait_le TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX idx_envois_date ON envois_formulaire (fait_le);
+
 -- besoin 7 (Mandresy) : journal des actions sensibles (suppression, desactivation...)
 -- on recopie l'email et le libelle : la ligne reste lisible meme si l'element est supprimer
 CREATE TABLE journal_actions (

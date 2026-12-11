@@ -68,6 +68,8 @@ class AdherentController extends BaseController{
     public function creer(): void
     {
         \exiger_droit('gerer_adherents'); // controle des droits (Mandresy, besoin 2)
+        // anti doublon apres une coupure reseau (Mandresy, niveau 3 partie 2 etape 4)
+        \arreter_si_doublon();
         if (!$this->csrfOk()) {
             return;
         }
@@ -86,6 +88,8 @@ class AdherentController extends BaseController{
 
         $id = $this->model->creer($d);
         flash('succes', 'Adhérent créé avec succès.');
+        // on retient l'envoi : un nouvel essai apres coupure ne cree pas un 2e adhérent
+        \enregistrer_envoi((string) ($d['_envoi'] ?? ''), 'POST /adherents', '/adherents/' . $id);
         Flight::redirect('/adherents/' . $id);
     }
 

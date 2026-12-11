@@ -39,8 +39,8 @@
 | 1 | Corbeille et restauration | Terminé | 11/12/2026 |
 | 2 | Alertes du tableau de bord | Terminé | 11/12/2026 |
 | 3 | Préférences de l'utilisateur | Terminé | 11/12/2026 |
-| 4 | Gestion de la perte de connexion | En cours | … |
-| 5 | Contrôle qualité final | À faire | … |
+| 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
+| 5 | Contrôle qualité final | En cours | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
 
 ---
@@ -240,19 +240,86 @@ pour ne pas faire croire que tout le site est bilingue.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Message clair lorsqu'une requête échoue faute de réseau | [ ] | … | … |
-| Saisie du formulaire conservée après l'échec | [ ] | … | … |
-| Bouton pour réessayer | [ ] | … | … |
-| Détection de l'état en ligne ou hors ligne | [ ] | … | … |
-| Aucun doublon créé lorsque l'utilisateur réessaie | [ ] | … | … |
+| Message clair lorsqu'une requête échoue faute de réseau | [x] | 11/12/2026 | ETU 2 |
+| Saisie du formulaire conservée après l'échec | [x] | 11/12/2026 | ETU 2 |
+| Bouton pour réessayer | [x] | 11/12/2026 | ETU 2 |
+| Détection de l'état en ligne ou hors ligne | [x] | 11/12/2026 | ETU 2 |
+| Aucun doublon créé lorsque l'utilisateur réessaie | [x] | 11/12/2026 | ETU 2 |
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
-…
+On a teste de trois facons, parce qu'aucune ne couvre tout.
+
+**1. A la main, outils du navigateur > Reseau > Hors ligne.** On ouvre `/emprunts/nouveau`, on
+remplit la carte, le livre et la date, on passe en « Hors ligne », on clique sur Enregistrer.
+Resultat : la page ne bouge pas, les trois champs sont toujours remplis, le bandeau du haut dit
+qu'on est hors ligne, et un bandeau avec le bouton **Reessayer** apparait. On remet le reseau, on
+clique sur Reessayer, le pret est enregistre et on arrive sur sa fiche avec le message de succes.
+
+**2. Le meme scenario, mais scriptable : `tests/navigateur/hors-ligne.mjs`.** Les tests de
+`tests/run.php` parlent au serveur en curl, il n'y a pas de navigateur donc pas de js : ils ne
+peuvent pas tester cette partie. Le script pilote Chrome par le protocole DevTools (rien a
+installer, `WebSocket` et `fetch` sont dans node) et coupe le reseau avec
+`Network.emulateNetworkConditions {offline: true}`, c'est-a-dire exactement le bouton « Hors
+ligne » des outils du navigateur. Les 11 verifications passent :
+
+```
+OK     le formulaire porte une cle d envoi
+OK     bandeau hors ligne affiche des que la connexion tombe
+OK     la page n a pas bouge
+OK     la saisie est toujours a l ecran : ["C0011","23","2026-12-21"]
+OK     message clair : "Vous etes hors ligne : l'envoi n'est pas parti. Ce que vous avez tape est garde, reessayez"
+OK     bouton Reessayer affiche
+OK     le focus est sur le bouton Reessayer
+OK     bandeau hors ligne enleve au retour de la connexion
+OK     le nouvel essai enregistre le pret : /emprunts/14
+OK     message de succes affiche
+```
+
+Et en base apres le test : **un seul** pret pour la carte C0011, et une seule ligne dans
+`envois_formulaire`.
+
+**Ce test nous a trouve un vrai bug.** Au debut, apres un envoi reussi, le js faisait
+`window.location.href = reponse.url`. Ca marchait... sauf que le message « Pret enregistre » ne
+s'affichait jamais. La raison : `fetch` suit la redirection tout seul, donc c'est **lui** qui
+avait deja lu la page d'arrivee, et un message flash s'efface des qu'il est lu
+(`flash_lire()` fait un `unset`). En rechargeant l'adresse on redemandait la meme page, mais le
+message n'existait plus. Corrige : on affiche la page que `fetch` a ramenee, et on remet juste
+l'adresse a jour avec `history.replaceState` pour qu'un rafraichissement reparte sur un GET et
+pas sur le POST.
+
+**3. Le cas « la demande est arrivee mais la reponse est perdue ».** Celui la n'est pas simulable
+avec le bouton « Hors ligne » : quand on coupe avant, la demande ne part pas, et c'est le cas
+facile. Or c'est justement l'autre cas qui cree les doublons. On le teste cote serveur
+(`tests/test_14_hors_ligne.php`) en envoyant deux fois le meme formulaire, avec la meme cle
+`_envoi` et un jeton CSRF deja consomme par le premier envoi : le deuxieme envoi repond 303 vers
+la **meme** fiche, il n'y a toujours qu'un seul pret, et la page affiche « C'etait deja
+enregistre ».
+
+**Limite connue :** la protection du doublon est posee sur les deux actions qui creent vraiment
+une ligne (`POST /emprunts` et `POST /adherents`). Les autres POST du site sont deja sans effet
+la deuxieme fois (rendre un livre deja rendu repond « deja rendu », restaurer un element qui
+n'est plus a la corbeille repond 404, enregistrer deux fois les memes preferences ecrit deux fois
+la meme valeur), donc on ne leur a pas ajoute de cle.
 
 **Explication en 3 lignes : pourquoi un nouvel essai peut créer un doublon et comment l'éviter :**
 
-…
+- Quand la connexion coupe, l'utilisateur ne voit pas la reponse : il ne peut pas savoir si sa
+  demande est arrivee au serveur ou pas, donc il reessaie — et si elle etait arrivee, le serveur
+  enregistre une deuxieme ligne.
+- On l'evite en mettant une cle tiree au hasard dans le formulaire (champ cache `_envoi`) : le
+  serveur garde la cle de chaque envoi deja traite dans la table `envois_formulaire`, avec
+  l'adresse ou il avait renvoye l'utilisateur.
+- Si la meme cle revient, c'est forcement un nouvel essai du meme envoi : le serveur ne refait
+  rien et renvoie au meme endroit, donc reessayer est sans risque, meme a l'aveugle.
+
+**Pourquoi pas le jeton CSRF, puisqu'il est deja a usage unique ?** Parce qu'il ne repond pas a la
+meme question. Le CSRF empeche un formulaire envoye depuis un autre site ; il est verifie **apres**
+notre controle anti doublon, et exprès : `csrf_valide()` efface le jeton quand il est utilise, donc
+si on le verifiait d'abord, un nouvel essai legitime finirait en 403 « formulaire expire » au lieu
+de montrer le resultat du premier envoi. Le resultat serait le meme (pas de doublon) mais
+l'utilisateur ne saurait pas si son pret a ete enregistre, ce qui est exactement le probleme qu'on
+voulait resoudre.
 
 ---
 
