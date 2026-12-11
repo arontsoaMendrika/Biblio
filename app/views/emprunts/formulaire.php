@@ -12,8 +12,11 @@ $champs = [
   <p class="flash flash-erreur" role="alert"><strong>Erreur :</strong> le formulaire contient <?= count($erreurs) ?> erreur(s). Corrigez-les puis réessayez.</p>
 <?php endif; ?>
 
-<form method="post" action="<?= e($action) ?>" novalidate>
+<?php // data-garde-saisie : en cas de coupure reseau la page ne bouge pas, la saisie reste
+      // champ_envoi() : cle unique de cet envoi, pour qu'un nouvel essai ne cree pas 2 prets ?>
+<form method="post" action="<?= e($action) ?>" novalidate data-garde-saisie data-envoi-unique>
   <?= csrf_champ() ?>
+  <?= champ_envoi($donnees['_envoi'] ?? null) ?>
   <?php foreach ($champs as $nom => [$libelle, $type, $aide]): ?>
     <div class="champ">
       <label for="<?= $nom ?>"><?= e($libelle) ?> *</label>

@@ -20,7 +20,7 @@
     <?php if ($u['email_en_attente']): ?>
         <p class="flash flash-info" role="status">En attente de confirmation : <strong><?= e($u['email_en_attente']) ?></strong>. Ouvrez le lien recu sur cette adresse. En attendant, vous vous connectez toujours avec <?= e($u['email']) ?>.</p>
     <?php endif; ?>
-    <form method="post" action="<?= e(url('/parametres/email')) ?>" novalidate data-valider data-envoi-unique>
+    <form method="post" action="<?= e(url('/parametres/email')) ?>" novalidate data-valider data-envoi-unique data-garde-saisie>
         <?= champ_csrf() ?>
         <div class="champ">
             <label for="nouvel_email"><?= e(t('Nouvelle adresse')) ?></label>

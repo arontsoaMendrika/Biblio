@@ -290,3 +290,12 @@ main:focus { outline: none; }
     border: 2px solid var(--rouge); border-radius: var(--rayon); background: #fbefed;
 }
 .alertes h2 .picto { vertical-align: middle; margin-right: .3rem; }
+
+/* ---- etat du reseau (niveau 3, partie 2, etape 4) ---- */
+.bandeau-hors-ligne, .bandeau-reseau {
+    display: flex; gap: .6rem; align-items: center; flex-wrap: wrap;
+    padding: .7rem 1rem; border-bottom: 2px solid var(--rouge); background: #fbefed;
+}
+.bandeau-reseau { border-bottom-color: var(--bord); background: #f3f4f6; }
+.bandeau-reseau[hidden], .bandeau-hors-ligne[hidden] { display: none; }
+.bandeau-reseau button { margin-left: auto; }

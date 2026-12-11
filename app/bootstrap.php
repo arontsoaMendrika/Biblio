@@ -17,6 +17,7 @@ require_once __DIR__ . '/emprunts.php';
 require_once __DIR__ . '/livres.php';
 require_once __DIR__ . '/journal.php';
 require_once __DIR__ . '/corbeille.php';
+require_once __DIR__ . '/envois.php';
 require_once __DIR__ . '/stats.php';
 require_once __DIR__ . '/graphiques.php';
 require_once __DIR__ . '/langue.php';

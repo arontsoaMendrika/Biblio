@@ -66,6 +66,9 @@ class EmpruntController extends BaseController
     public function creer(): void
     {
         \exiger_droit('gerer_prets'); // controle des droits (Mandresy, besoin 2)
+        // anti doublon (Mandresy, niveau 3 partie 2 etape 4) : AVANT le jeton csrf, parce que
+        // csrf_valide() est a usage unique et renverrait un 403 sur un nouvel essai legitime.
+        \arreter_si_doublon();
         if (!$this->csrfOk()) {
             return;
         }
@@ -93,6 +96,9 @@ class EmpruntController extends BaseController
             return;
         }
         flash('succes', 'Prêt enregistré : « ' . $r['livre']['titre'] . ' » pour ' . $r['adherent']['prenom'] . ' ' . $r['adherent']['nom'] . '.');
+        // on retient cet envoi : si l'utilisateur reessaie apres une coupure, on le renverra ici
+        // au lieu d'enregistrer un 2e pret
+        \enregistrer_envoi((string) ($d['_envoi'] ?? ''), 'POST /emprunts', '/emprunts/' . $id);
         Flight::redirect('/emprunts/' . $id);
     }
 
