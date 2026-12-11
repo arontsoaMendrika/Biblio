@@ -39,3 +39,24 @@ Les scénarios fonctionnels de retour, d'historique affiché et de refus d'une s
 - Vérifier dans l'application la création, le retour, la chronologie et la répétition d'un retour.
 - Compléter les lignes de l'étape 4 du fichier d'avancement au fur et à mesure de cette validation.
 - Faire un commit dédié après revue du binôme.
+
+## Séance du 11/12/2026 — catalogue inaccessible
+
+Après le signalement que `/livres` ne répondait pas, l'inspection a montré que le projet ne déclarait aucune route GET pour la liste du catalogue. Les fragments de filtres existaient, mais les pages liste et fiche n'étaient pas branchées.
+
+### Changements réalisés
+
+- `app/config/routes.php` : ajout des routes GET `/livres` et `/livres/{id}`, dans le groupe qui applique les en-têtes de sécurité.
+- `app/views/livres/index.php` et `app/views/livres/resultats.php` : création de la liste paginée, avec les filtres déjà disponibles (texte, auteur/ISBN, catégorie, disponibilité) et une réponse partielle compatible avec la recherche dynamique.
+- `app/views/livres/detail.php` : création de la fiche avec disponibilité, actions adaptées au rôle et historique des emprunts.
+- `public/css/style.css` : mise en grille des cartes du catalogue.
+- `docs/plan-du-site.md` : retrait des mentions indiquant que le catalogue et la fiche restaient à faire.
+- `docs/Avancement_binome_niveau3_partie1.md` : déclaration de cet usage de l'IA et ajout d'une ligne de séance. Les cases de validation générales restent inchangées.
+
+### Vérification faite
+
+- Syntaxe PHP vérifiée pour les routes et les trois vues ajoutées.
+- Vérification HTTP sur le serveur local : `/livres` répond 200 et affiche 25 ouvrages; `/livres?partiel=1` répond 200; `/livres?q=Camus&partiel=1` répond 200 avec les résultats filtrés; `/livres/1` répond 200.
+- Le serveur reste lancé à `http://127.0.0.1:8010` et utilise la base de démonstration temporaire `/tmp/biblio-niveau3-check.sqlite`.
+
+Cette tranche rétablit les écrans catalogue et fiche. Le tri n'est pas encore proposé dans le formulaire du catalogue; les filtres déjà présents fonctionnent côté serveur.

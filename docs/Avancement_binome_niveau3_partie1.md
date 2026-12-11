@@ -156,6 +156,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | 4 | Codex | Ajouter l'historique des états des prêts par petites étapes | Vérification de syntaxe PHP, initialisation d'une base temporaire et lancement local; revue fonctionnelle à faire par les deux membres | Voir `docs/rapport-travail-niveau3-partie1.md`; étape laissée en cours |
+| Prérequis niveau 2 | Codex | Corriger la page catalogue `/livres` absente | Syntaxe PHP et réponses HTTP du catalogue, de sa recherche partielle et d'une fiche livre vérifiées | Voir `docs/rapport-travail-niveau3-partie1.md` |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -170,6 +171,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 11/12/2026 | … | Première tranche de l'historique des statuts de prêt et affichage sur le détail | Revue et essais par les deux membres, puis mise à jour des cases de l'étape 4 | Aucun |
+| 11/12/2026 | … | Rétablissement des routes et pages publiques du catalogue et des fiches livre | Revue du binôme et validation des fonctions du prérequis de niveau 2 | Aucun |
 
 ---
 

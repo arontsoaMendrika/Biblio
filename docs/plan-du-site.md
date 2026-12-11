@@ -15,8 +15,8 @@ Les lignes marquees **(Mendrika, a faire)** sont des pages de Mendrika pas encor
 | Mot de passe oublie | `/mot-de-passe-oublie` | visiteur | Accueil > Connexion > Mot de passe oublie |
 | Nouveau mot de passe | `/reinitialiser/{jeton}` | lien recu par mail | Accueil > Connexion > Nouveau mot de passe |
 | Confirmer son email | `/verifier-email/{jeton}` | lien recu par mail | Accueil > Confirmer mon adresse |
-| Catalogue (Mendrika, a faire : liste paginee + tri ; recherche et filtres de Mandresy) | `/livres?q=&categorie=&dispo=&page=` | tout le monde | Accueil > Catalogue |
-| Fiche d'un livre (Mendrika, a faire : infos + dispo ; historique et actions de Mandresy) | `/livres/{id}` | tout le monde | Accueil > Catalogue > Titre |
+| Catalogue | `/livres?q=&categorie=&dispo=&page=` | tout le monde | Accueil > Catalogue |
+| Fiche d'un livre | `/livres/{id}` | tout le monde | Accueil > Catalogue > Titre |
 | Supprimer un livre (confirmation) | `/livres/{id}/supprimer` | administrateur | Accueil > Catalogue > Titre > Supprimer |
 | Mes emprunts | `/mes-emprunts` | utilisateur (etudiant) | Accueil > Mes emprunts |
 | Detail d'un pret (Mendrika) | `/emprunts/{id}` | gestionnaire, admin | Emprunts > Pret n° (fil propre a la page) |

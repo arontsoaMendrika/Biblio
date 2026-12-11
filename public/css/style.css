@@ -141,6 +141,9 @@ th { background: var(--fond); font-size: .9rem; }
 .champ-case label { margin: 0; }
 .filtres .actions { margin-top: 0; }
 .compteur { color: var(--gris); margin: 0 0 .5rem; }
+.liste-livres { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+.liste-livres .carte { margin-bottom: 0; }
+.liste-livres h2 { font-size: 1.15rem; margin-top: 0; }
 .dispo { font-weight: 600; font-size: .9rem; }
 .dispo.oui { color: var(--vert); }
 .dispo.oui::before { content: "\2714  "; }
