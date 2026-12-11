@@ -40,8 +40,8 @@
 | 2 | Alertes du tableau de bord | Terminé | 11/12/2026 |
 | 3 | Préférences de l'utilisateur | Terminé | 11/12/2026 |
 | 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
-| 5 | Contrôle qualité final | En cours | … |
-| 6 | Jalon final du niveau 3 et démonstration | À faire | … |
+| 5 | Contrôle qualité final | Terminé | 11/12/2026 |
+| 6 | Jalon final du niveau 3 et démonstration | En cours | … |
 
 ---
 
@@ -325,14 +325,91 @@ voulait resoudre.
 
 ## Étape 5 : Contrôle qualité final
 
-- [ ] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
-- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
-- [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
-- [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
+- [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
+- [x] Base SQLite recréée de zéro à partir des scripts, sans erreur
+- [x] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
+- [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
+- [x] (Optionnel) Tests automatisés sur les parcours critiques
 
-**Faiblesses connues du projet, expliquées honnêtement :** …
+**Comment chaque case a été vérifiée (pas juste cochée) :**
+
+1. **Secrets.** Recherche sur les fichiers *suivis par git* uniquement
+   (`git ls-files | xargs grep -iE "(password|secret|api_key|token|smtp)[[:space:]]*=..."`) :
+   rien. `app/config/config.php`, `.env` et `*.sqlite` sont dans `.gitignore` et ne sont pas
+   suivis — verifie avec `git ls-files`. Ce qui est dans le depot : `.env.example` et
+   `app/config/config_sample.php`, qui n'ont que des valeurs vides ou des exemples commentes.
+   **Un point a assumer :** le mot de passe des comptes de demonstration (`Biblio2026!`) est
+   ecrit dans le `README` et dans `database/seed.sql`. Ce n'est pas un secret oublie, c'est
+   voulu : ce sont des comptes de demonstration d'une base locale recreee par
+   `php database/init.php`, et le correcteur en a besoin. En base il est stocke hache (bcrypt,
+   cout 12), jamais en clair.
+2. **Droits sur chaque route.** On a d'abord liste les 38 routes du projet avec leur role
+   minimum, puis on en a fait un test : `tests/test_15_droits_routes.php`. Il joue chaque route
+   avec les quatre profils (visiteur, utilisateur, gestionnaire, administrateur) et verifie
+   qu'un visiteur est **renvoye vers `/connexion` (303)** alors qu'un compte connecte au role
+   trop bas recoit un **403** — ce n'est pas la meme chose, et les deux comptent. Le dernier
+   test du fichier relit les routes dans le code et echoue si une route a ete ajoutee sans etre
+   dans la liste : comme ca la case ne peut pas se perimer au prochain ajout. Il nous a
+   justement signale 4 routes oubliees de notre liste (les deux a jeton de la partie 1).
+   Le test verifie aussi qu'un bouton cache n'est pas une protection : le gestionnaire ne voit
+   pas « Vider » dans la corbeille, et s'il tape l'adresse a la main il recoit 403 quand meme.
+3. **Base recreee de zero.** `php database/init.php` sur un fichier neuf, puis
+   `PRAGMA integrity_check` (→ `ok`) et `PRAGMA foreign_key_check` (→ rien), 13 tables. Relance
+   une deuxieme fois par dessus : aucune erreur. Puis `database/gros_jeu.php` par dessus
+   (1000 livres, 400 adherents, 3524 prets) : aucune erreur de cle etrangere.
+4. **Telephone et ordinateur.** Relecture a deux devant l'ecran, **plus** un script qui mesure
+   ce qui se mesure : `tests/navigateur/ecrans.mjs` ouvre les 12 ecrans principaux en 390 x 844
+   (telephone) et en 1280 x 900 (ordinateur) et verifie qu'aucune page ne deborde en largeur et
+   qu'aucun element ne sort de l'ecran. 24 ecrans sur 24 passent. Le script nous a d'abord
+   donne 6 faux positifs sur les pages a tableau : nos tableaux defilent horizontalement expres
+   sur telephone (`table { display: block; overflow-x: auto }`), donc il faut ignorer ce qui est
+   dans une zone qui defile — corrige dans le script. Il nous a aussi fait voir que notre
+   premiere version restait connectee avec le role d'un essai precedent, et affichait donc
+   « Acces refuse » sur `/journal` en croyant tester la page.
+5. **Fonctions non terminees.** Tableau dans le `README`, section « Fonctions non terminees » :
+   10 lignes avec, pour chacune, l'etat (a faire / partiel / choix assume) et ce qui manque
+   exactement.
+6. **Tests automatises.** 112 tests passent, 0 echec (on est parti de 76 ok et 2 echecs au
+   debut de la partie 2). Les 8 « en attente » sont des tests qui demandent des pages de
+   Mendrika pas encore ecrites : ils affichent leur raison et ne sont ni ok ni en echec.
+   Nouveaux fichiers de cette partie : `test_12_corbeille.php` (10),
+   `test_13_alertes.php` (5), `test_14_hors_ligne.php` (8), `test_15_droits_routes.php` (6),
+   plus 5 tests ajoutes a `test_09_parametres.php`, et les deux scripts de
+   `tests/navigateur/`.
+
+**Faiblesses connues du projet, expliquées honnêtement :**
+
+1. **Le tableau de bord est a moitie vide.** Les trois requetes d'agregation
+   (`indicateurs()`, `evolution()`, `prets_par_categorie()`) n'existent pas, donc les tuiles de
+   chiffres et les deux graphiques ne s'affichent pas. La page previent au lieu de mentir, et
+   les alertes et les raccourcis marchent, mais c'est la fonction la plus visiblement
+   incomplete du projet.
+2. **Il manque le formulaire d'ajout et de modification d'un livre.** On gere les prets, la
+   corbeille, les alertes... d'ouvrages qu'on ne peut ajouter qu'en SQL. C'est aussi pour ca
+   que le seuil d'alerte par ouvrage n'a pas d'ecran.
+3. **La page 404 repond 200.** Elle s'affiche correctement, mais le code HTTP est faux. Pour un
+   humain ca ne change rien, pour un robot ou un test automatique si. On sait exactement
+   pourquoi (`BaseController::introuvable()` affiche la page sans arreter la reponse) et on ne
+   l'a pas corrige parce que c'est du code de l'autre membre et qu'on voulait eviter un
+   conflit juste avant de rendre.
+4. **Le projet est a deux mains et ca se voit.** Deux feuilles de style (`app.css` et
+   `style.css`), deux facons de rendre une page (`rendre()` et
+   `BaseController::afficher()`), deux noms de champ pour le meme jeton CSRF (`csrf` et
+   `_csrf`), et des commentaires qui disent « partie de Mendrika » / « partie de Mandresy ».
+   Ca marche, les tests le verifient, mais ce n'est pas propre : une vraie fusion des deux
+   socles aurait demande une seance a deux qu'on n'a pas prise.
+5. **Il reste une route morte.** `POST /emprunts/@id/rendre` appelle une methode `rendre()` qui
+   n'existe pas (la bonne s'appelle `retour()`). Aucun bouton n'y mene, mais elle est encore
+   la : si quelqu'un tombe dessus il a une erreur PHP, pas une page propre.
+6. **La limite de tentatives ne couvre que la connexion.** On peut demander autant de liens de
+   reinitialisation qu'on veut pour une adresse. Ca n'ouvre pas le compte (le jeton part sur
+   l'adresse du titulaire) mais ca permet de l'inonder de mails.
+7. **Les notifications partent dans un fichier.** `storage/mails.log` au lieu d'un vrai envoi
+   SMTP, et `scripts/rappels.php` se lance a la main. En l'etat, personne ne recoit rien.
+8. **Les tests navigateur ne tournent pas tout seuls.** Il faut lancer le serveur et Chrome a
+   la main avant (c'est explique dans `tests/navigateur/LISEZ-MOI.md`). Ils ne sont pas dans
+   `php tests/run.php`, donc il est facile d'oublier de les relancer apres une modification.
 
 ---
 
