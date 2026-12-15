@@ -9,6 +9,6 @@ Flight::group('/api/v1', function () {
     // Flight::route('DELETE /adherents/@id:[0-9]+', [AdherentControllerV1::class, 'supprimer']);
 });
 
-// Flight::route('/api/*', function () {
-//     \app\api\Reponse::erreur('Route introuvable', 404);
-// });
+Flight::route('/api/*', function () {
+    \app\api\Reponse::erreur('Route introuvable', 404);
+});
