@@ -47,7 +47,8 @@ php -S localhost:8000 -t public public/index.php
 
 Puis ouvrir http://localhost:8000. Avec WAMP on peut aussi pointer un virtual host sur le dossier `public/` (le `.htaccess` renvoie tout vers `index.php`).
 
-> Etat au 08/12 : les pages de connexion et de deconnexion sont en place. L'accueil, le catalogue, la fiche livre, la page 404 et les calculs du tableau de bord restent a terminer. Les pages de Mandresy (prets, tableau de bord, parametres...) se testent avec `php tests/run.php` (voir Tests).
+> Etat au 08/12 : les pages de connexion et de deconnexion sont en place. L'accueil, le catalogue, la fiche livre, la page 404 et les calculs du tableau de bord restent a terminer. Les pages de Mandresy (prets, tableau de bord, parametres...) se testent avecphp -S localhost:8000 -t public public/index.php
+ `php tests/run.php` (voir Tests).
 
 > Tracy (la barre de debug en bas de page, en local) est dans les dependances de dev : si on fait `composer install --no-dev` le site marche quand meme, juste sans la barre.
 
