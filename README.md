@@ -33,6 +33,8 @@ Le seed contient 25 livres, 15 adherents (dont 1 desactive) et 13 prets autour d
 
 `init.php` supprime et recree la base a chaque fois, donc on peut le relancer pour repartir de zero. La base est pas versionnee (elle est dans `.gitignore`).
 
+Pour mettre a niveau une base existante sans perdre ses donnees (par exemple apres une mise a jour du projet), lancer `php database/migrate.php`.
+
 Pour tester avec beaucoup de donnees (1000 livres, ~400 adherents, ~3500 prets) :
 
 ```bash
