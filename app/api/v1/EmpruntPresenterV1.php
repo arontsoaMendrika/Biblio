@@ -1,5 +1,10 @@
 <?php
-public static function presenter(array $e): array
+namespace app\api\v1;
+
+class EmpruntPresenterV1
 {
-    return $e;
+    public static function presenter(array $e): array
+    {
+        return $e;
+    }
 }
