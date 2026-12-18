@@ -223,4 +223,65 @@ expect_status 204 delete
 DELETED=1
 printf 'OK : DELETE adhérent de test (204, corps vide)\n'
 
+# --------------------------------------------------------------------------------------
+# Prets, version 2. Le cahier de la v2 (decision D2) porte sur les prets : enveloppe
+# data/meta, date_pret au lieu de date_emprunt, adherent et livre en objets, pagination
+# ?page=&limite=, filtre ?statut=, et le format d'erreur a code. On le controle ici, avec
+# jq pour lire le JSON (il etait deja utilise par tests/v1.sh).
+# --------------------------------------------------------------------------------------
+command -v jq >/dev/null 2>&1 || fail "la commande 'jq' est requise"
+
+request prets_liste GET "$BASE_URL/emprunts?page=1&limite=3"
+expect_status 200 prets_liste
+expect_json_content_type prets_liste
+jq -e '(.data | type == "array") and (.data | length <= 3)
+       and (.meta.page == 1) and (.meta.limite == 3) and (.meta.total >= (.data | length))' \
+    "$TMP_DIR/prets_liste.json" >/dev/null || fail 'GET prets v2 — enveloppe data/meta incorrecte'
+# la forme v2 : objets imbriques et date_pret (la v1 avait tout a plat avec date_emprunt)
+jq -e '.data[0] | has("date_pret") and (has("date_emprunt") | not)
+       and (.adherent | has("id") and has("nom") and has("carte"))
+       and (.livre | has("id") and has("titre"))' \
+    "$TMP_DIR/prets_liste.json" >/dev/null || fail 'GET prets v2 — forme v2 attendue'
+printf 'OK : GET liste des prets v2, paginee et imbriquee (200)\n'
+
+request prets_retard GET "$BASE_URL/emprunts?statut=retard"
+expect_status 200 prets_retard
+# tous les prets rendus doivent etre du statut demande, sinon le filtre ne filtre rien
+jq -e '(.data | length > 0) and ([.data[].statut] | unique == ["retard"])' \
+    "$TMP_DIR/prets_retard.json" >/dev/null || fail 'GET ?statut=retard — le filtre ne filtre pas'
+printf 'OK : GET filtre ?statut=retard (200)\n'
+
+request prets_statut_faux GET "$BASE_URL/emprunts?statut=nimporte_quoi"
+expect_status 400 prets_statut_faux
+jq -e '.erreur.code == "PARAMETRE_INVALIDE" and (.erreur.champs | has("statut"))' \
+    "$TMP_DIR/prets_statut_faux.json" >/dev/null || fail 'statut inconnu — devrait etre refuse en 400'
+printf 'OK : statut inconnu refuse au lieu d’etre ignore (400)\n'
+
+premier_pret="$(jq -er '.data[0].id' "$TMP_DIR/prets_liste.json")"
+request prets_un GET "$BASE_URL/emprunts/$premier_pret"
+expect_status 200 prets_un
+jq -e --argjson id "$premier_pret" '.data.id == $id' \
+    "$TMP_DIR/prets_un.json" >/dev/null || fail 'GET un pret v2 — mauvais identifiant'
+printf 'OK : GET un pret v2, enveloppe dans data (200)\n'
+
+request prets_absent GET "$BASE_URL/emprunts/2147483647"
+expect_status 404 prets_absent
+jq -e '.erreur.code == "NON_TROUVE"' \
+    "$TMP_DIR/prets_absent.json" >/dev/null || fail 'GET pret inexistant — code NON_TROUVE attendu'
+printf 'OK : GET pret inexistant (404)\n'
+
+request prets_validation POST "$BASE_URL/emprunts" '{}'
+expect_status 400 prets_validation
+# la v2 donne TOUS les champs fautifs d'un coup, la v1 n'en donnait qu'un
+jq -e '.erreur.code == "VALIDATION"
+       and (.erreur.champs | has("carte") and has("livre") and has("date_retour_prevue"))' \
+    "$TMP_DIR/prets_validation.json" >/dev/null || fail 'POST pret invalide — tous les champs attendus'
+printf 'OK : POST pret invalide, tous les champs fautifs listes (400)\n'
+
+# La v2 ne doit PAS annoncer sa propre depreciation : ces en-tetes sont sur la v1 seulement.
+if grep -Eiq '^(Deprecation|Sunset):' "$TMP_DIR/prets_liste.headers"; then
+    fail 'la v2 ne doit pas porter les en-tetes de depreciation'
+fi
+printf 'OK : aucun en-tete de depreciation sur la v2\n'
+
 printf 'Tous les tests v2 ont réussi.\n'
