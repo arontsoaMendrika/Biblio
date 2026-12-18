@@ -29,6 +29,7 @@ Flight::group('/api/v1', function () {
     Flight::route('GET /emprunts', [EmpruntControllerV1::class, 'lister']);
     Flight::route('GET /emprunts/@id:[0-9]+', [EmpruntControllerV1::class, 'lire']);
     Flight::route('POST /emprunts', [EmpruntControllerV1::class, 'creer']);
+    Flight::route('PUT /emprunts/@id:[0-9]+', [EmpruntControllerV1::class, 'modifier']);
     Flight::route('DELETE /emprunts/@id:[0-9]+', [EmpruntControllerV1::class, 'supprimer']);
 }, [new \app\api\DeprecationMiddleware()]);
 

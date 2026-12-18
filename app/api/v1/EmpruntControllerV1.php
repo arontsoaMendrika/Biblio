@@ -69,6 +69,42 @@ class EmpruntControllerV1
         Reponse::ok(EmpruntPresenterV1::presenter($emprunt), 201);
     }
 
+    // PUT = prolonger un pret. On ne touche qu'a la date de retour prevue : l'appli web
+    // ne permet ni de changer l'adherent ni de changer le livre d'un pret deja saisi,
+    // l'api ne doit pas permettre plus que l'ecran.
+    public static function modifier(string $id): void
+    {
+        $modele = self::modele();
+        $auj = date('Y-m-d');
+        $emprunt = $modele->trouver((int) $id, $auj);
+        if ($emprunt === null) {
+            Reponse::erreur('Pret introuvable', 404);
+            return;
+        }
+
+        $donnees = json_decode(Flight::request()->getBody(), true);
+        if (!is_array($donnees)) {
+            Reponse::erreur('Corps JSON invalide', 400);
+            return;
+        }
+
+        $validation = Validation::prolongation($donnees, $emprunt);
+        if ($validation['erreurs'] !== []) {
+            $champ = array_key_first($validation['erreurs']);
+            Reponse::erreur($champ . ' : ' . $validation['erreurs'][$champ], 400);
+            return;
+        }
+
+        if (!$modele->modifierRetourPrevu((int) $id, (string) $donnees['date_retour_prevue'])) {
+            // Le pret a ete rendu entre le trouver() et l'update : on le redit proprement
+            // au lieu de renvoyer un 200 qui n'a rien change.
+            Reponse::erreur('date_retour_prevue : Ce pret vient d\'etre rendu : il ne peut plus etre prolonge.', 400);
+            return;
+        }
+
+        Reponse::ok(EmpruntPresenterV1::presenter($modele->trouver((int) $id, $auj)));
+    }
+
     public static function supprimer(string $id): void
     {
         $modele = self::modele();
