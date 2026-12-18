@@ -64,22 +64,29 @@ INSERT INTO adherents (numero_carte, nom, prenom, email, telephone, actif) VALUE
   ('C0014', 'Rabary',       'Lova',     'lova@univ.example',      '0340000014', 1),
   ('C0015', 'Razanakoto',   'Ando',     'ando@univ.example',      '0340000015', 0);
 
--- Date de référence de la démo : 2026-12-08.
--- Non rendus et échus = en retard (ids 2, 3, 8). Non rendus non échus = en cours.
+-- Dates relatives au jour ou on lance le script, pas des dates ecrites en dur.
+--
+-- Avant, le seed avait des dates fixes avec « 2026-12-08 » comme jour de reference. Au bout
+-- d'une semaine les prets « en cours » devenaient echus tout seuls : on est passe de 3 retards
+-- a 7, le tableau de bord n'affichait plus le bon nombre, et un adherent avec un retard ne
+-- pouvait plus emprunter, donc deux tests tombaient sans qu'on ait touche au code. Avec des
+-- dates calculees a partir de date('now'), la demo est la meme n'importe quel jour.
+--
+-- Non rendus et echus = en retard (ids 2, 3, 8). Non rendus non echus = en cours.
 INSERT INTO emprunts (adherent_id, livre_id, date_emprunt, date_retour_prevue, date_retour_effective) VALUES
-  (1,  3, '2026-12-01', '2026-12-15', NULL),          -- 1  en cours (adhérent 1 : suppression refusée)
-  (2,  1, '2026-11-10', '2026-11-24', NULL),          -- 2  EN RETARD
-  (3,  8, '2026-11-01', '2026-11-15', NULL),          -- 3  EN RETARD (livre 8 : plus d'exemplaire)
-  (4, 16, '2026-12-03', '2026-12-17', NULL),          -- 4  en cours
-  (5, 10, '2026-12-05', '2026-12-19', NULL),          -- 5  en cours
-  (6,  7, '2026-10-05', '2026-10-19', '2026-10-17'),  -- 6  rendu à temps
-  (2,  4, '2026-09-10', '2026-09-24', '2026-09-30'),  -- 7  rendu en retard
-  (7, 19, '2026-11-20', '2026-12-04', NULL),          -- 8  EN RETARD
-  (8,  2, '2026-12-02', '2026-12-16', NULL),          -- 9  en cours
-  (3,  6, '2026-08-12', '2026-08-26', '2026-08-25'),  -- 10 rendu
-  (9, 17, '2026-12-06', '2026-12-20', NULL),          -- 11 en cours (livre 17 : plus d'exemplaire)
-  (10,10, '2026-11-28', '2026-12-12', NULL),          -- 12 en cours
-  (1,  5, '2026-07-01', '2026-07-15', '2026-07-14');  -- 13 rendu (historique adhérent 1)
+  (1,  3, date('now','localtime','-7 days'),   date('now','localtime','+7 days'),   NULL),                                -- 1  en cours (adherent 1 : suppression refusee)
+  (2,  1, date('now','localtime','-28 days'),  date('now','localtime','-14 days'),  NULL),                                -- 2  EN RETARD
+  (3,  8, date('now','localtime','-37 days'),  date('now','localtime','-23 days'),  NULL),                                -- 3  EN RETARD (livre 8 : plus d'exemplaire)
+  (4, 16, date('now','localtime','-5 days'),   date('now','localtime','+9 days'),   NULL),                                -- 4  en cours
+  (5, 10, date('now','localtime','-3 days'),   date('now','localtime','+11 days'),  NULL),                                -- 5  en cours
+  (6,  7, date('now','localtime','-64 days'),  date('now','localtime','-50 days'),  date('now','localtime','-52 days')),  -- 6  rendu a temps
+  (2,  4, date('now','localtime','-89 days'),  date('now','localtime','-75 days'),  date('now','localtime','-69 days')),  -- 7  rendu en retard
+  (7, 19, date('now','localtime','-18 days'),  date('now','localtime','-4 days'),   NULL),                                -- 8  EN RETARD
+  (8,  2, date('now','localtime','-6 days'),   date('now','localtime','+8 days'),   NULL),                                -- 9  en cours
+  (3,  6, date('now','localtime','-118 days'), date('now','localtime','-104 days'), date('now','localtime','-105 days')),  -- 10 rendu
+  (9, 17, date('now','localtime','-2 days'),   date('now','localtime','+12 days'),  NULL),                                -- 11 en cours (livre 17 : plus d'exemplaire)
+  (10,10, date('now','localtime','-10 days'),  date('now','localtime','+4 days'),   NULL),                                -- 12 en cours
+  (1,  5, date('now','localtime','-160 days'), date('now','localtime','-146 days'), date('now','localtime','-147 days')); -- 13 rendu (historique adherent 1)
 
 
 -- ===== ajouts de Mandresy =====

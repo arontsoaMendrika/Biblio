@@ -15,9 +15,11 @@ class AdherentControllerV1
         $modele = self::modele();
         $parPage = max(1, $modele->compterActifs());
         $liste = $modele->listeActifs(1, $parPage);
-        $reponse = array_map([AdherentPresenterV1::class, 'presenter'], $liste);
 
-        Flight::json($reponse);
+        // On passe par le presentateur meme s'il ne fait rien (il renvoie la ligne telle
+        // quelle). C'est voulu : le jour ou la forme de la v1 doit bouger, il y a un seul
+        // fichier a toucher, et on voit tout de suite que la v1 a sa propre forme.
+        Flight::json(array_map([AdherentPresenterV1::class, 'presenter'], $liste));
     }
 
     public static function lire(string $id): void

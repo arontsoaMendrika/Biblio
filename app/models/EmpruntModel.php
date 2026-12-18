@@ -91,6 +91,10 @@ class EmpruntModel {
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    public function tous(string $auj): array {
+        return $this->liste(null, $auj, 1, PHP_INT_MAX);
+    }
+
     public function trouver(int $id, string $auj): ?array {
         $sql = 'SELECT e.*, a.nom, a.prenom, a.numero_carte,
                        l.titre, l.isbn,
@@ -186,7 +190,7 @@ class EmpruntModel {
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function creer(int $adherentId, int $livreId, string $auj, string $retourPrevu, int $utilisateurId): ?int {
+    public function creer(int $adherentId, int $livreId, string $auj, string $retourPrevu, ?int $utilisateurId): ?int {
         $this->pdo->beginTransaction();
 
         try {
@@ -281,5 +285,26 @@ class EmpruntModel {
             }
             throw $erreur;
         }
+    }
+
+    // Prolonger un pret : on ne touche qu'a la date de retour prevue, et seulement
+    // tant que le livre n'est pas rendu (sinon rowCount vaut 0 et on renvoie false).
+    public function modifierRetourPrevu(int $id, string $date): bool {
+        $stmt = $this->pdo->prepare(
+            'UPDATE emprunts SET date_retour_prevue = :d
+             WHERE id = :id AND date_retour_effective IS NULL'
+        );
+        $stmt->execute([':d' => $date, ':id' => $id]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    // Annuler un pret saisi par erreur. L'historique des statuts part avec, grace au
+    // ON DELETE CASCADE du schema (les cles etrangeres sont activees dans app/db.php).
+    public function supprimer(int $id): bool {
+        $stmt = $this->pdo->prepare('DELETE FROM emprunts WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() === 1;
     }
 }

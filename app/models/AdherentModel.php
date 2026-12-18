@@ -26,6 +26,51 @@ class AdherentModel {
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    // Les deux methodes qui suivent servent a l'api v2 : la v2 pagine et sait chercher,
+    // ce que la v1 ne fait pas. On les AJOUTE au lieu de toucher a listeActifs() et
+    // compterActifs(), pour que les ecrans de Mendrika continuent de marcher pareil.
+    // La recherche se fait en SQL, jamais en PHP : c'est la base qui filtre et qui compte.
+    public function compterRecherche(?string $q): int {
+        $sql = 'SELECT COUNT(*) FROM adherents WHERE actif = 1' . $this->conditionRecherche($q);
+        $stmt = $this->pdo->prepare($sql);
+        if ($q !== null && $q !== '') {
+            $stmt->bindValue(':q', '%' . $q . '%');
+        }
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function listeRecherche(?string $q, int $page, int $parPage): array {
+        $page = max(1, $page);
+        $parPage = max(1, $parPage);
+
+        $stmt = $this->pdo->prepare(
+            'SELECT id, numero_carte, nom, prenom, email, telephone, date_inscription
+             FROM adherents WHERE actif = 1' . $this->conditionRecherche($q) . '
+             ORDER BY nom, prenom
+             LIMIT :limite OFFSET :decalage'
+        );
+        if ($q !== null && $q !== '') {
+            $stmt->bindValue(':q', '%' . $q . '%');
+        }
+        $stmt->bindValue(':limite', $parPage, \PDO::PARAM_INT);
+        $stmt->bindValue(':decalage', ($page - 1) * $parPage, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    // Un seul endroit ecrit la condition, comme ca compterRecherche() et listeRecherche()
+    // ne peuvent pas se mettre a chercher deux choses differentes.
+    private function conditionRecherche(?string $q): string {
+        if ($q === null || $q === '') {
+            return '';
+        }
+
+        return ' AND (nom LIKE :q OR prenom LIKE :q OR numero_carte LIKE :q OR email LIKE :q)';
+    }
+
     public function trouverActif(int $id): ?array {
         $stmt = $this->pdo->prepare('SELECT * FROM adherents WHERE id = :id AND actif = 1');
         $stmt->execute([':id' => $id]);

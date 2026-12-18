@@ -93,6 +93,22 @@ Deux fichiers, pas dans git :
 | `BIBLIO_DEBUG` | `1` = ajoute l'entete `X-Nb-Requetes` (nombre de requetes SQL par page) | `0` |
 | `BIBLIO_URL` | adresse du site, pour les liens dans les mails | vide = on prend l'adresse de la requete |
 
+## API JSON (v1 et v2)
+
+Le site a aussi une API JSON, avec deux versions qui tournent en meme temps : la **v1**, qui
+est **depreciee** (retrait annonce au 30/06/2027, l'en-tete `Sunset` le dit a chaque reponse),
+et la **v2**, celle a utiliser maintenant. Les deux lisent la meme base avec les memes
+requetes : ce qui change, c'est la forme de la reponse, pas la facon de lire les donnees.
+
+```bash
+curl -i http://localhost:8000/api/v1/emprunts            # v1 : tableau a plat
+curl -s 'http://localhost:8000/api/v2/emprunts?statut=retard&limite=5' | jq   # v2 : data + meta
+```
+
+**Tout est dans [`docs/API.md`](docs/API.md)** : les 20 routes avec leurs codes, un `curl` et
+sa vraie reponse pour chacune, le tableau des differences v1 / v2 avec ce qui est cassant ou
+pas, le calendrier de retrait, et comment migrer en 5 lignes.
+
 ## Tests
 
 ```bash
@@ -101,6 +117,17 @@ php tests/run.php prets      # seulement les fichiers dont le nom contient "pret
 ```
 
 Le script lance un serveur php sur un port libre avec une base de test a part (la vraie base est pas touchee), la remet a zero avant chaque fichier, puis joue les scenarios avec un petit navigateur en curl (cookies + jeton csrf). Il y a un fichier de test par besoin dans `tests/`, plus `test_11_integration.php` pour les pages adherents de Mendrika (layout commun, droits, csrf, CSP).
+
+L'API a ses propres scripts, en `curl`, parce qu'elle se teste de l'exterieur comme n'importe quel client :
+
+```bash
+php database/init.php                                    # base fraiche
+php -S localhost:8000 -t public public/index.php         # dans un autre terminal
+./tests/v1.sh          # 11 verifications sur la v1
+./tests/v1.sh ref      # enregistre les reponses dans tests/ref_v1/ comme reference
+./tests/v1.sh diff     # compare a cette reference : sert a prouver que la v1 n'a pas bouge
+./tests/v2.sh          # 14 verifications sur la v2 (adherents et prets)
+```
 
 Deux choses ne peuvent pas etre testees comme ca, parce qu'il n'y a pas de navigateur et donc pas de JavaScript : la coupure de reseau pendant un envoi, et la mise en page sur telephone. Elles ont leurs propres scripts, qui pilotent Chrome par son protocole DevTools, sans rien a installer : voir `tests/navigateur/LISEZ-MOI.md`.
 
@@ -142,11 +169,13 @@ Biblio/
 │   ├── routes/              <- (Mandresy) un fichier de routes par partie (mot de passe oublie, prets, suppression, tableau de bord...)
 │   └── views/               <- toutes les pages (layout.php commun + un dossier par partie + partials/).
 │                               views/livres/_*.php = morceaux de Mandresy pour le catalogue et la fiche de Mendrika
+│   ├── api/                 <- l'API JSON : Reponse.php, DeprecationMiddleware.php,
+│   │                           v1/ (controleurs + presentateurs) et v2/ (idem + Erreur, Pagination)
 ├── public/                  <- index.php, css/ (app.css + style.css), js/ (seul dossier expose)
 ├── database/                <- schema.sql, seed.sql, init.php, gros_jeu.php
 ├── scripts/rappels.php
 ├── storage/                 <- mails.log (pas versionne)
-├── tests/                   <- run.php, lib.php, test_XX_*.php
+├── tests/                   <- run.php, lib.php, test_XX_*.php, v1.sh, v2.sh, ref_v1/
 │   └── navigateur/          <- scripts qui pilotent Chrome (coupure reseau, largeur des ecrans)
 ├── docs/                    <- cadrage, choix techniques, journal, modele, plan du site
 └── etapes/                  <- les fiches du cours, cochees au fur et a mesure
@@ -159,6 +188,7 @@ Biblio/
 - `docs/journal.md` : les decisions prises, besoin par besoin, + tableau route / role et tableau action / retour
 - `docs/plan-du-site.md` : toutes les adresses et qui peut y aller
 - `docs/modele.md` : le modele de donnees
+- `docs/API.md` : l'API JSON, v1 et v2 (routes, exemples reels, differences, calendrier de retrait)
 - `Flightphp-Avancement-20260712.md` : suivi d'avancement du binome
 - `Avancement_binome_niveau3_partie1 (1).md` et `Avancement_binome_niveau3_partie2.md` : les suivis a rendre, avec les choix justifies
 

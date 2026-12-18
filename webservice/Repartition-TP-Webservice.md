@@ -420,15 +420,39 @@ git push origin v1.0-api
 
 Checklist des livrables :
 
-- [ ] Branche `etape-1-webservice` et tag `v1.0-api` poussés
-- [ ] Tag `v0` présent
-- [ ] Aucun SQL dans `app/api/` (ni dans les routes, ni dans les contrôleurs)
-- [ ] Codes 200, 201, 204, 400, 404 utilisés à bon escient, aucun corps sur le 204
-- [ ] v1 identique à l'origine (`tests/v1.sh` = OK), v2 conforme au cahier D2
-- [ ] En-têtes de dépréciation sur la v1 **uniquement**
-- [ ] `docs/API.md`, `tests/v1.sh`, `tests/v2.sh`
-- [ ] `Suivi-TP-Webservice.md` rempli : avancement, preuves `curl`, exercice, questions, non-régression, difficultés, usage de l'IA, répartition, bilan
-- [ ] `README` : ajouter une ligne sur l'API et sur la façon de lancer `tests/v1.sh` et `tests/v2.sh`
+- [ ] Branche `etape-1-webservice` et tag `v1.0-api` poussés — la branche est poussee ; **le tag n'est pas pose**, on le fera a deux une fois la relecture croisee faite (`git tag -a v1.0-api -m "..."` puis `git push origin v1.0-api`)
+- [x] Tag `v0` présent
+- [x] Aucun SQL dans `app/api/` (ni dans les routes, ni dans les contrôleurs) — verifie par `grep -rniE "\b(SELECT|INSERT|UPDATE|DELETE FROM|JOIN)\b" app/api/` : aucun resultat
+- [x] Codes 200, 201, 204, 400, 404 utilisés à bon escient, aucun corps sur le 204 — le `204` renvoie bien 0 octet (`curl -w '%{size_download}'`)
+- [x] v1 identique à l'origine (`tests/v1.sh` = OK), v2 conforme au cahier D2
+- [x] En-têtes de dépréciation sur la v1 **uniquement**
+- [x] `docs/API.md`, `tests/v1.sh`, `tests/v2.sh`
+- [x] `Suivi-TP-Webservice.md` rempli : avancement, preuves `curl`, exercice, questions, non-régression, difficultés, usage de l'IA, répartition, bilan
+- [x] `README` : ajouter une ligne sur l'API et sur la façon de lancer `tests/v1.sh` et `tests/v2.sh`
+
+### Resultat du controle final (18/12/2026)
+
+```
+php database/init.php     Base creee avec succes
+php tests/run.php         122 test(s) ok, 0 echec(s), 7 en attente
+./tests/v1.sh             OK : 11 verifications sur la v1
+./tests/v1.sh diff        OK : la v1 repond exactement comme la reference
+./tests/v2.sh             Tous les tests v2 ont reussi (14 verifications)
+git status                rien a committer
+```
+
+### Ce qui reste, et qui n'est pas de notre ressort seul
+
+- **Poser et pousser le tag `v1.0-api`** : a faire a deux, apres la relecture croisee. Tant
+  qu'un membre n'a pas relu le travail de l'autre, marquer une version comme livree serait
+  prematurer.
+- **La relecture croisee dans l'autre sens** : Mendrika n'a pas encore relu la v2, le PUT ni
+  `docs/API.md`. C'est demande par le sujet et ce n'est pas fait.
+- **Partie 10 facultative** (cle `X-API-Key` sur les ecritures) : pas commencee.
+- **Choisir la version des fichiers en double** du depot (`test-adherents (1).sh`, les deux
+  suivis de la partie 1, les deux `Flightphp-Avancement-*`) et **supprimer le dossier mort
+  `app/views/adherents copy/`** (7 fichiers suivis par git, references nulle part). On ne l'a
+  pas fait tout seul : ce sont des fichiers de l'autre membre.
 
 ---
 

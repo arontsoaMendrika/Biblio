@@ -94,5 +94,38 @@ class Validation
         return ['erreurs' => $erreurs, 'adherent' => $adherent, 'livre' => $livre];
     }
 
+    // Prolongation d'un pret (PUT de l'api). Meme forme de retour que les autres :
+    // ['erreurs' => [champ => message]]. On la met ici et pas dans le controleur pour
+    // que la regle reste a un seul endroit, comme pour emprunt() et adherent().
+    public static function prolongation(array $d, array $pret): array
+    {
+        $erreurs = [];
+        $nouvelle = trim((string) ($d['date_retour_prevue'] ?? ''));
 
+        if ($pret['date_retour_effective'] !== null) {
+            // Prolonger un livre deja rendu n'a pas de sens : c'est la regle, pas une
+            // erreur de saisie, mais on la met quand meme dans les champs pour que
+            // l'appelant ait un seul endroit a regarder.
+            $erreurs['date_retour_prevue'] = 'Ce pret est deja rendu : il ne peut plus etre prolonge.';
+
+            return ['erreurs' => $erreurs];
+        }
+
+        $date = \DateTime::createFromFormat('Y-m-d', $nouvelle);
+        $debut = (string) $pret['date_emprunt'];
+        $limite = date('Y-m-d', strtotime($debut . ' +' . \app\models\EmpruntModel::DUREE_MAX . ' days'));
+
+        if ($nouvelle === '') {
+            $erreurs['date_retour_prevue'] = 'La nouvelle date de retour est obligatoire.';
+        } elseif (!$date || $date->format('Y-m-d') !== $nouvelle) {
+            $erreurs['date_retour_prevue'] = 'La date doit etre au format AAAA-MM-JJ.';
+        } elseif ($nouvelle <= $debut) {
+            $erreurs['date_retour_prevue'] = 'La date de retour doit etre apres la date du pret (' . $debut . ').';
+        } elseif ($nouvelle > $limite) {
+            $erreurs['date_retour_prevue'] = 'Un pret dure ' . \app\models\EmpruntModel::DUREE_MAX
+                . ' jours au maximum, soit le ' . $limite . ' au plus tard.';
+        }
+
+        return ['erreurs' => $erreurs];
+    }
 }
